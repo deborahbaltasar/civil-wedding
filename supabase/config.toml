@@ -1,0 +1,11 @@
+[functions.create-asaas-pix]
+verify_jwt = false
+
+[functions.check-pix-status]
+verify_jwt = false
+
+[functions.asaas-webhook]
+verify_jwt = false
+
+[functions.expire-pending-pix]
+verify_jwt = false
