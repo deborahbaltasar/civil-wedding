@@ -183,14 +183,14 @@ function Stamp({ children, color = '#B9CED8', rotate = 0, className = '', style 
   )
 }
 
-function Postmark({ text, className = '', style }: { text: string; className?: string; style?: CSSProperties }) {
+function Postmark({ text, topText = 'AMOR', bottomText = 'BRASIL', className = '', style }: { text: string; topText?: string; bottomText?: string; className?: string; style?: CSSProperties }) {
   return (
     <svg viewBox="0 0 80 80" className={className} style={style} aria-hidden="true" opacity={0.35}>
       <circle cx={40} cy={40} r={36} fill="none" stroke="#716052" strokeWidth="2"/>
       <circle cx={40} cy={40} r={28} fill="none" stroke="#716052" strokeWidth="1"/>
-      <text x={40} y={36} textAnchor="middle" fontSize="7" fill="#716052" fontFamily="serif" letterSpacing="2">AMOR</text>
-      <text x={40} y={46} textAnchor="middle" fontSize="8" fill="#716052" fontFamily="serif" fontWeight="700">{text}</text>
-      <text x={40} y={56} textAnchor="middle" fontSize="6" fill="#716052" fontFamily="serif">BRASIL</text>
+      {topText && <text x={40} y={36} textAnchor="middle" fontSize="7" fill="#716052" fontFamily="serif" letterSpacing="2">{topText}</text>}
+      <text x={40} y={topText ? 46 : bottomText ? 42 : 43} textAnchor="middle" fontSize={topText ? 8 : bottomText ? 9 : 10} fill="#716052" fontFamily="serif" fontWeight="700">{text}</text>
+      {bottomText && <text x={40} y={topText ? 56 : 53} textAnchor="middle" fontSize="6" fill="#716052" fontFamily="serif">{bottomText}</text>}
     </svg>
   )
 }
@@ -246,7 +246,7 @@ function TornEdge({ color, flip = false }: { color: string; flip?: boolean }) {
   const dFlip = "M0,0 C80,16 160,4 240,14 C320,22 400,8 480,16 C560,22 640,8 720,16 C800,24 880,10 960,16 C1040,22 1120,8 1200,14 L1200,0 Z"
   return (
     <svg className="w-full" style={{ height: 24, display: 'block' }} viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true">
-      <path d={flip ? dFlip : d} fill={color}/>
+      <path className="torn-paper-edge" d={flip ? dFlip : d} fill={color}/>
     </svg>
   )
 }
@@ -257,7 +257,7 @@ function TornPaper({ color, children, className = '', style }: {
   return (
     <div className={`relative ${className}`} style={style}>
       <TornEdge color={color}/>
-      <div style={{ background: color }}>{children}</div>
+      <div className="torn-paper-surface" style={{ background: color }}>{children}</div>
       <TornEdge color={color} flip/>
     </div>
   )
@@ -271,7 +271,7 @@ function CornerBracket({ pos }: { pos: 'tl'|'tr'|'bl'|'br' }) {
   const l = pos.includes('l') ? 0 : undefined
   const r = pos.includes('r') ? 0 : undefined
   return (
-    <div className="absolute" style={{ top: t, bottom: b, left: l, right: r, width: 16, height: 16,
+    <div className="photo-corner-bracket absolute" style={{ top: t, bottom: b, left: l, right: r, width: 16, height: 16,
       borderTop: pos.includes('t') ? '2.5px solid #2a2520' : undefined,
       borderBottom: pos.includes('b') ? '2.5px solid #2a2520' : undefined,
       borderLeft: pos.includes('l') ? '2.5px solid #2a2520' : undefined,
@@ -295,7 +295,7 @@ function PhotoBox({ label, color = '#F0ECE4', className = '', style }: {
   label: string; color?: string; className?: string; style?: CSSProperties
 }) {
   return (
-    <div className={`flex flex-col items-center justify-center ${className}`}
+    <div className={`photo-box-placeholder flex flex-col items-center justify-center ${className}`}
       style={{ background: color, ...style }}>
       <span style={{ fontSize: 28, opacity: 0.3 }}>📷</span>
       <span className="font-script text-center text-xs mt-1 px-2" style={{ color: '#8a7f75', lineHeight: 1.3 }}>{label}</span>
@@ -303,8 +303,8 @@ function PhotoBox({ label, color = '#F0ECE4', className = '', style }: {
   )
 }
 
-function Polaroid({ label, photoLabel, photoSrc, photoAlt, photoPosition = 'center', rotate = 0, className = '', photoColor = '#F0ECE4', photoSize = 140, style }: {
-  label: string; photoLabel: string; photoSrc?: string; photoAlt?: string; photoPosition?: string; rotate?: number; className?: string; photoColor?: string; photoSize?: number; style?: CSSProperties
+function Polaroid({ label, photoLabel, photoSrc, photoAlt, photoPosition = 'center', rotate = 0, className = '', photoColor = '#F0ECE4', photoSize = 140, labelAlign = 'center', labelNoWrap = false, labelFontSize = 13, style }: {
+  label: string; photoLabel: string; photoSrc?: string; photoAlt?: string; photoPosition?: string; rotate?: number; className?: string; photoColor?: string; photoSize?: number; labelAlign?: 'start' | 'center'; labelNoWrap?: boolean; labelFontSize?: number; style?: CSSProperties
 }) {
   return (
     <div className={`photo-hover polaroid-interactive inline-block ${className}`}
@@ -337,11 +337,12 @@ function Polaroid({ label, photoLabel, photoSrc, photoAlt, photoPosition = 'cent
         marginRight: 'auto',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 13,
+        justifyContent: labelAlign === 'start' ? 'flex-start' : 'center',
+        textAlign: labelAlign === 'start' ? 'left' : 'center',
+        fontSize: labelFontSize,
         color: '#716052',
         lineHeight: 1.15,
-        whiteSpace: 'pre-line',
+        whiteSpace: labelNoWrap ? 'nowrap' : 'pre-line',
       }}>{label}</p>
     </div>
   )
@@ -436,16 +437,52 @@ function DottedRoute({ d, width = '100%', height = 100, viewBox, className = '',
   )
 }
 
+type OrganicTrailVariant = 'loop' | 'wander' | 'curl'
+
+const organicTrailPaths: Record<OrganicTrailVariant, { solid: string; dashed: string; endY: number }> = {
+  loop: {
+    solid: 'M8 53C74 13 132 79 205 42C269 10 344 9 350 43C356 78 296 81 292 47C288 8 383 9 457 48',
+    dashed: 'M457 48C514 82 557 13 620 36C677 57 723 22 792 46',
+    endY: 46,
+  },
+  wander: {
+    solid: 'M8 31C73 72 137 3 211 39C273 70 337 61 350 31C363 2 311-6 300 26C289 60 389 73 463 37',
+    dashed: 'M463 37C533 2 572 77 645 43C699 18 744 55 792 30',
+    endY: 30,
+  },
+  curl: {
+    solid: 'M8 59C82 14 134 72 207 49C263 31 289 2 330 12C371 22 373 69 338 76C301 83 281 45 307 24C340-2 401 25 454 55',
+    dashed: 'M454 55C521 84 551 5 626 30C681 49 725 71 792 38',
+    endY: 38,
+  },
+}
+
+function OrganicTrail({ variant = 'loop', className = '' }: { variant?: OrganicTrailVariant; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref)
+  const trail = organicTrailPaths[variant]
+
+  return (
+    <div ref={ref} className={`organic-trail ${inView ? 'in-view' : ''} ${className}`} aria-hidden="true">
+      <svg viewBox="0 0 800 90" preserveAspectRatio="none">
+        <path pathLength="1" d={trail.solid} className="organic-trail-solid"/>
+        <path d={trail.dashed} className="organic-trail-dashed"/>
+        <circle cx="792" cy={trail.endY} r="4" className="organic-trail-end"/>
+        <circle cx="792" cy={trail.endY} r="8" className="organic-trail-end-ring"/>
+      </svg>
+    </div>
+  )
+}
+
 // ─── Hero nav cards ───────────────────────────────────────────────────────────
 
 type NavIconName = 'book' | 'rings' | 'gift' | 'shop' | 'envelope' | 'map'
 
 const NAV_CARDS: { anchor: string; label: string; icon: NavIconName; rotate: number }[] = [
-  { anchor: '#historia', label: 'Nossa História', icon: 'book', rotate: -1.2 },
   { anchor: '#casamento', label: 'Casamento Civil', icon: 'rings', rotate: 0.8 },
-  { anchor: '#presentes', label: 'Presentes & Pix', icon: 'gift', rotate: -0.6 },
-  { anchor: '#lojas', label: 'Nossas Lojas', icon: 'shop', rotate: 0.9 },
+  { anchor: '#historia', label: 'Nossa História', icon: 'book', rotate: -1.2 },
   { anchor: '#aventuras', label: 'Aventuras', icon: 'map', rotate: 0.6 },
+  { anchor: '#presentes', label: 'Lista de Presentes', icon: 'gift', rotate: -0.6 },
 ]
 
 function NavIcon({ name }: { name: NavIconName }) {
@@ -557,36 +594,39 @@ function HeroSection() {
       <Gypsophila className="absolute pointer-events-none" style={{ right: -15, top: 80, width: 90, opacity: 0.6, transform: 'rotate(-20deg)' }}/>
 
       <div className="relative mx-auto" style={{ maxWidth: 860 }}>
-        <HeroBalloonCluster/>
+        <div className="hero-torn-backdrop" aria-hidden="true"/>
 
         {/* Top composition */}
         <div className="hero-composition relative flex items-start justify-center" style={{ minHeight: 390 }}>
 
           {/* Left photo block */}
-          <Reveal className="hero-side-left absolute" style={{ left: 0, top: 60, zIndex: 10, '--reveal-rotate': '-2deg' } as CSSProperties}>
-            <PhotoWithCorners className="photo-hover" style={{ transform: 'rotate(-3deg)' }}>
-              <div className="hero-car-frame flex items-center justify-center" style={{
-                width: 245,
-                height: 205,
-                padding: 8,
-                background: 'rgba(250, 246, 238, 0.92)',
-                boxShadow: '1px 3px 12px rgba(73, 60, 48, 0.08)',
-              }}>
-                <img
-                  src="/images/casamento-carro.png"
-                  alt="Ilustração de Deborah, João Filipe e seu cachorro em um carro de casamento"
-                  width={900}
-                  height={675}
-                  decoding="async"
-                  draggable={false}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                />
-              </div>
-            </PhotoWithCorners>
+          <Reveal className="hero-side-left absolute" style={{ left: -22, top: 60, zIndex: 10, '--reveal-rotate': '-2deg' } as CSSProperties}>
+            <div className="hero-photo-balloon-rig">
+              <HeroBalloonCluster/>
+              <PhotoWithCorners className="photo-hover" style={{ transform: 'rotate(-3deg)' }}>
+                <div className="hero-car-frame flex items-center justify-center" style={{
+                  width: 245,
+                  height: 205,
+                  padding: 8,
+                  background: 'rgba(250, 246, 238, 0.92)',
+                  boxShadow: '1px 3px 12px rgba(73, 60, 48, 0.08)',
+                }}>
+                  <img
+                    src="/images/casamento-carro.png"
+                    alt="Ilustração de Deborah, João Filipe e seu cachorro em um carro de casamento"
+                    width={900}
+                    height={675}
+                    decoding="async"
+                    draggable={false}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  />
+                </div>
+              </PhotoWithCorners>
+              {/* Washi tape */}
+              <WashiTape color="#B9CED8" width={60} rotate={-45} className="absolute" style={{ top: -6, left: 20 }}/>
+            </div>
             {/* Map fragment behind */}
             <MapFragment className="absolute pointer-events-none" style={{ width: 160, bottom: -30, left: -40, zIndex: -1, opacity: 0.8, transform: 'rotate(4deg)' }}/>
-            {/* Washi tape */}
-            <WashiTape color="#B9CED8" width={60} rotate={-45} className="absolute" style={{ top: -6, left: 20 }}/>
           </Reveal>
 
           {/* Center title paper */}
@@ -635,13 +675,16 @@ function HeroSection() {
           </Reveal>
 
           {/* Right photo + tag */}
-          <Reveal className="hero-side-right absolute" style={{ right: 0, top: 30, zIndex: 10, '--reveal-rotate': '2deg' } as CSSProperties}>
+          <Reveal className="hero-side-right absolute" style={{ right: 35, top: 30, zIndex: 10, '--reveal-rotate': '2deg' } as CSSProperties}>
             <Polaroid
-              label="você + eu ♡"
+              label="Você, eu e o Hulk"
               photoLabel="hero-secondary.jpg"
               photoSrc="/photos/hero-secondary.jpg"
               photoAlt="Deborah e João Filipe sorrindo com seu cachorro"
               photoPosition="center 36%"
+              labelAlign="start"
+              labelNoWrap
+              labelFontSize={11.5}
               rotate={3}
               style={{ width: 170 }}
             />
@@ -656,7 +699,7 @@ function HeroSection() {
                   fontSize: 11, color: '#716052', textAlign: 'center',
                   borderRadius: '2px 2px 2px 12px',
                 }}>
-                você + eu<br/>para sempre ♡
+                Nós três<br/>para sempre
               </div>
             </Reveal>
           </Reveal>
@@ -694,7 +737,7 @@ function StorySection() {
             {/* Text block */}
             <Reveal className="relative flex-shrink-0" style={{ maxWidth: 260 }}>
               <WashiTape color="#E4BBB6" width={90} rotate={-3} className="absolute" style={{ top: -10, left: 30 }}/>
-              <div className="p-5 pt-8" style={{ background: '#FAF6EE', boxShadow: '1px 3px 12px rgba(0,0,0,0.08)' }}>
+              <div className="story-copy-paper p-5 pt-8" style={{ background: '#FAF6EE', boxShadow: '1px 3px 12px rgba(0,0,0,0.08)' }}>
                 <p className="font-serif uppercase tracking-widest mb-3" style={{ fontSize: 10, color: '#9B9086', letterSpacing: '0.2em' }}>nossa história ♡</p>
                 <h2 className="font-serif" style={{ fontSize: 26, color: '#433D37' }}>Nossa<br/>História</h2>
                 <div style={{ width: 30, height: 2, background: '#D6A5A0', margin: '10px 0' }}/>
@@ -751,8 +794,7 @@ function StorySection() {
             </div>
           </div>
 
-          {/* Dotted route between sections */}
-          <DottedRoute d="M50,10 C150,0 300,20 450,10" width="100%" height={30} className="mt-6 opacity-50"/>
+          <OrganicTrail variant="loop" className="mt-5"/>
         </div>
       </TornPaper>
 
@@ -786,7 +828,7 @@ function AdventuresSection() {
       <TornMapScrap className="absolute pointer-events-none"/>
 
       <div className="relative z-10 mx-auto px-4" style={{ maxWidth: 860 }}>
-        <Reveal className="text-center mb-10">
+        <Reveal className="adventures-heading text-center mb-10">
           <p className="font-serif uppercase tracking-widest" style={{ fontSize: 11, color: '#9B9086', letterSpacing: '0.25em' }}>nossas aventuras ♡</p>
           <h2 className="font-serif mt-1" style={{ fontSize: 28, color: '#433D37' }}>Pelo mundo afora</h2>
           <div style={{ width: 50, height: 1.5, background: '#D6A5A0', margin: '8px auto 0' }}/>
@@ -917,6 +959,8 @@ function PlansSection() {
               <span className="font-script">sonhos, planos e nós</span>
             </div>
           </Reveal>
+
+          <OrganicTrail variant="curl" className="mt-4"/>
         </div>
 
         <div className="future-framed-note" aria-label="Bilhete com planos para o futuro">
@@ -949,27 +993,31 @@ function WeddingSection() {
           <div style={{ width: 50, height: 1.5, background: '#D6A5A0', margin: '8px auto 0' }}/>
         </Reveal>
 
-        <div className="relative flex flex-col md:flex-row gap-6 items-start">
+        <div className="wedding-layout relative flex flex-col md:flex-row gap-6 items-start justify-center">
           {/* Map + pin */}
-          <Reveal className="relative flex-shrink-0">
-            <MapFragment style={{ width: 220, borderRadius: 4, boxShadow: '2px 4px 12px rgba(0,0,0,0.1)', transform: 'rotate(-2deg)' }}/>
-            <div className="absolute" style={{ bottom: -10, right: -10 }}>
-              <Compass size={65} style={{ opacity: 0.7 }}/>
+          <Reveal className="wedding-side-visual relative flex-shrink-0">
+            <div className="wedding-map-piece relative">
+              <MapFragment style={{ width: 300, borderRadius: 4, boxShadow: '2px 4px 12px rgba(0,0,0,0.1)', transform: 'rotate(-4deg)' }}/>
+              <div className="absolute" style={{ bottom: -10, right: 55 }}>
+                <Compass size={65} style={{ opacity: 0.7 }}/>
+              </div>
             </div>
           </Reveal>
 
           {/* Ticket / ceremony card */}
-          <Reveal className="relative flex-1" style={{ '--reveal-rotate': '1.5deg' } as CSSProperties}>
-            <div style={{
+          <Reveal className="wedding-ticket-wrap relative w-full md:flex-none" style={{ maxWidth: 520 }}>
+            <div className="wedding-ticket" style={{
               background: '#FDFAF5',
               border: '2px dashed #C4B49A',
               padding: '24px 28px',
-              transform: 'rotate(1.5deg)',
               boxShadow: '3px 5px 16px rgba(0,0,0,0.1)',
               position: 'relative',
             }}>
               {/* Stamp overlay */}
-              <Postmark text="09·26" className="absolute stamp-reveal in-view" style={{ top: 8, right: 8, width: 64, '--stamp-rotate': '10deg' } as CSSProperties}/>
+              <Postmark text="EU VOU!" topText="" bottomText="" className="absolute wedding-rsvp-stamp stamp-reveal in-view" style={{ top: 8, right: 8, width: 64, '--stamp-rotate': '10deg' } as CSSProperties}/>
+              <span className="wedding-spark wedding-spark-one" aria-hidden="true">♡</span>
+              <span className="wedding-spark wedding-spark-two" aria-hidden="true">♡</span>
+              <span className="wedding-spark wedding-spark-three" aria-hidden="true">♡</span>
 
               <p className="font-serif uppercase tracking-widest mb-2" style={{ fontSize: 10, color: '#9B9086', letterSpacing: '0.2em' }}>save the date</p>
               <h3 className="font-script" style={{ fontSize: 30, color: '#433D37' }}>08 de setembro</h3>
@@ -1004,16 +1052,29 @@ function WeddingSection() {
                   border: '1px solid rgba(0,0,0,0.08)',
                   boxShadow: '1px 2px 6px rgba(0,0,0,0.1)',
                 }}>
-                🗺 Como chegar
+                <span className="wedding-map-button-icon" aria-hidden="true"><NavIcon name="map"/></span> Como chegar
               </a>
 
               {/* Washi tape at top */}
-              <WashiTape color="#E9D69B" width={80} rotate={-3} className="absolute" style={{ top: -10, left: 30 }}/>
+              <WashiTape color="#E9D69B" width={80} rotate={-3} className="absolute wedding-ticket-tape" style={{ top: -10, left: 30 }}/>
+
+              <div className="wedding-photo-strip" aria-label="Tira de fotos dos noivos">
+                <span className="wedding-photo-clip" aria-hidden="true"/>
+                <img
+                  src="/images/wedding-photobooth-strip.png"
+                  alt="Três retratos em preto e branco de Deborah e João Filipe vestidos para o casamento"
+                  width={896}
+                  height={2048}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
+              </div>
             </div>
           </Reveal>
         </div>
 
-        <DottedRoute d="M0,20 C80,5 160,35 260,20 C340,8 420,30 500,15" width="100%" height={50} className="mt-8 opacity-40"/>
+        <OrganicTrail variant="wander" className="mt-7"/>
       </div>
 
       <Gypsophila className="absolute pointer-events-none" style={{ left: '1%', bottom: 10, width: 90, opacity: 0.45 }}/>
@@ -1028,7 +1089,7 @@ function GiftCard({ gift, onReserve }: { gift: Gift; onReserve: (gift: Gift) => 
   const remaining = gift.quotaTotal - gift.quotaReserved
   return (
     <Reveal>
-      <div className="relative flex flex-col p-4"
+      <div className="gift-card relative flex flex-col p-4"
         style={{
           background: gift.paperColor,
           boxShadow: '2px 3px 10px rgba(0,0,0,0.1)',
@@ -1052,7 +1113,7 @@ function GiftCard({ gift, onReserve }: { gift: Gift; onReserve: (gift: Gift) => 
         </p>
         <div className="mt-2 flex flex-wrap justify-center gap-1" aria-label={`${gift.quotaReserved} de ${gift.quotaTotal} cotas escolhidas`}>
           {Array.from({ length: gift.quotaTotal }, (_, index) => (
-            <span key={index} aria-hidden="true" style={{
+            <span key={index} aria-hidden="true" className={`gift-quota-dot ${index < gift.quotaReserved ? 'is-reserved' : ''}`} style={{
               width: 12,
               height: 12,
               borderRadius: '50%',
@@ -1073,7 +1134,7 @@ function GiftCard({ gift, onReserve }: { gift: Gift; onReserve: (gift: Gift) => 
               boxShadow: '1px 1px 4px rgba(0,0,0,0.08)',
               fontWeight: 600,
             }}>
-            Reservar
+            Comprar
           </button>
         )}
       </div>
@@ -1147,7 +1208,7 @@ function GiftReservationModal({ gift, onClose, onConfirm }: {
         role="dialog"
         aria-modal="true"
         aria-labelledby="gift-modal-title"
-        className="relative w-full px-6 py-7 text-center"
+        className="gift-modal relative w-full px-6 py-7 text-center"
         style={{
           maxWidth: 430,
           background: '#FDFAF5',
@@ -1224,15 +1285,31 @@ function GiftReservationModal({ gift, onClose, onConfirm }: {
           >
             {isSubmitting ? 'Registrando...' : 'Pagar com Pix'}
           </button>
-          <button
-            type="button"
-            disabled={!canConfirm}
-            onClick={() => void submit('reserve')}
-            className="photo-hover-lift px-4 py-3 font-sans"
-            style={{ background: '#C4CFB3', border: '1px solid rgba(0,0,0,0.08)', color: '#433D37', fontSize: 13, fontWeight: 600, cursor: canConfirm ? 'pointer' : 'not-allowed', opacity: canConfirm ? 1 : 0.5 }}
-          >
-            {isSubmitting ? 'Registrando...' : 'Reservar'}
-          </button>
+          <div className="reservation-action relative">
+            <button
+              type="button"
+              disabled={!canConfirm}
+              onClick={() => void submit('reserve')}
+              className="photo-hover-lift w-full px-4 py-3 font-sans"
+              style={{ background: '#C4CFB3', border: '1px solid rgba(0,0,0,0.08)', color: '#433D37', fontSize: 13, fontWeight: 600, cursor: canConfirm ? 'pointer' : 'not-allowed', opacity: canConfirm ? 1 : 0.5 }}
+            >
+              {isSubmitting ? 'Registrando...' : 'Reservar'}
+            </button>
+            <button
+              type="button"
+              className="reservation-info-trigger absolute flex items-center justify-center"
+              aria-label="Como funciona a reserva?"
+              aria-describedby="reservation-cash-tooltip"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="8"/>
+                <path d="M10 9v5M10 6.2v.1"/>
+              </svg>
+            </button>
+            <span id="reservation-cash-tooltip" role="tooltip" className="reservation-tooltip font-script">
+              Vou pagar em dinheiro que nem os Incas e Astecas mesmo
+            </span>
+          </div>
         </div>
         {!guestName.trim() && !submitError && <p className="font-script mt-3" style={{ fontSize: 13, color: '#A76F69' }}>Digite seu nome para continuar.</p>}
         {submitError && <p role="alert" className="font-sans mt-3" style={{ fontSize: 12, color: '#A0524D' }}>{submitError}</p>}
@@ -1339,8 +1416,39 @@ function StoreCard({ store }: { store: typeof giftStores[0] }) {
   )
 }
 
-function PixCard({ notice }: { notice?: string }) {
+function QuotaConfirmation({ notice }: { notice: string }) {
+  return (
+    <Reveal className="mx-auto mb-10" style={{ maxWidth: 650 }}>
+      <div
+        className="quota-confirmation-card relative px-6 py-5 text-center"
+        role="status"
+        aria-live="polite"
+        style={{
+          background: '#F4F0E3',
+          border: '1px solid rgba(137, 145, 115, 0.38)',
+          boxShadow: '2px 5px 16px rgba(0,0,0,0.08)',
+          transform: 'rotate(0.6deg)',
+        }}
+      >
+        <WashiTape color="#C4CFB3" width={76} rotate={2} className="absolute" style={{ top: -9, left: '50%', transform: 'translateX(-50%) rotate(2deg)' }}/>
+        <span aria-hidden="true" style={{ fontSize: 28 }}>💌</span>
+        <p className="font-serif uppercase tracking-widest mt-1" style={{ fontSize: 9, color: '#7E776B', letterSpacing: '0.2em' }}>
+          presente confirmado ♡
+        </p>
+        <p className="font-script mt-2" style={{ fontSize: 17, color: '#8F625E', lineHeight: 1.45 }}>
+          {notice}
+        </p>
+        <p className="font-sans mt-2" style={{ fontSize: 11, color: '#80766C' }}>
+          Obrigada por fazer parte dos nossos planos!
+        </p>
+      </div>
+    </Reveal>
+  )
+}
+
+function PixCard() {
   const [copied, setCopied] = useState(false)
+  const [qrCodeUnavailable, setQrCodeUnavailable] = useState(false)
   const handleCopy = () => {
     navigator.clipboard.writeText(siteConfig.pix.key).catch(() => {})
     setCopied(true)
@@ -1348,43 +1456,65 @@ function PixCard({ notice }: { notice?: string }) {
   }
 
   return (
-    <Reveal className="mx-auto" style={{ maxWidth: 650 }}>
-      <div className="relative flex flex-col md:flex-row items-center gap-4 px-6 py-5 text-center md:text-left"
+    <Reveal className="mx-auto" style={{ maxWidth: 690 }}>
+      <div className="pix-card relative px-6 py-7"
         style={{
           background: '#FDFAF5',
           border: '2px dashed #C4B49A',
           boxShadow: '2px 5px 18px rgba(0,0,0,0.1)',
           transform: 'rotate(-1deg)',
         }}>
-        <WashiTape color="#E4BBB6" width={80} rotate={-2} className="absolute" style={{ top: -10, left: 1/2, transform: 'translateX(-50%) rotate(-2deg)' }}/>
-        <span style={{ fontSize: 34 }} aria-hidden="true">💌</span>
-        <div className="flex-1">
-          <p className="font-serif uppercase tracking-widest" style={{ fontSize: 9, color: '#9B9086', letterSpacing: '0.2em' }}>cotas + pix ♡</p>
-          <h3 className="font-script" style={{ fontSize: 21, color: '#433D37' }}>Escolha uma cota e presenteie com amor</h3>
-          <p className="font-sans mt-1" style={{ fontSize: 11, color: '#716052', lineHeight: 1.45 }}>
-            Ao escolher uma cota, a chave Pix é copiada para você finalizar a contribuição.
-          </p>
-          {notice && (
-            <p className="font-script mt-2" style={{ fontSize: 14, color: '#A76F69' }}>{notice}</p>
-          )}
-          <div className="mt-2">
-            <span className="font-sans" style={{ fontSize: 10, color: '#9B9086' }}>{siteConfig.pix.keyType}: </span>
-            <span className="font-script" style={{ fontSize: 14, color: '#433D37' }}>{siteConfig.pix.key}</span>
+        <WashiTape color="#E4BBB6" width={80} rotate={-2} className="absolute" style={{ top: -10, left: '50%', transform: 'translateX(-50%) rotate(-2deg)' }}/>
+        <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+          <div className="pix-qr-frame flex-shrink-0" style={{ width: 150 }}>
+            {!qrCodeUnavailable ? (
+              <img
+                src={siteConfig.pix.qrCodeImage}
+                alt={`QR Code do Pix de ${siteConfig.pix.name}`}
+                width={150}
+                height={150}
+                loading="lazy"
+                onError={() => setQrCodeUnavailable(true)}
+                style={{ display: 'block', width: '100%', aspectRatio: '1', objectFit: 'contain', background: '#FFFFFF', padding: 8, border: '1px solid #D8CCB9' }}
+              />
+            ) : (
+              <div
+                className="pix-qr-placeholder flex flex-col items-center justify-center"
+                aria-label="Imagem do QR Code ainda não configurada"
+                style={{ width: '100%', aspectRatio: '1', background: '#F8F3EA', border: '1px dashed #C4B49A', color: '#8C8176' }}
+              >
+                <span aria-hidden="true" style={{ fontSize: 30 }}>⌗</span>
+                <span className="font-serif uppercase" style={{ fontSize: 9, letterSpacing: '0.16em' }}>QR Code Pix</span>
+              </div>
+            )}
+            <p className="font-script mt-1 text-center" style={{ fontSize: 12, color: '#9B9086' }}>aponte a câmera ♡</p>
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <p className="font-serif uppercase tracking-widest" style={{ fontSize: 9, color: '#9B9086', letterSpacing: '0.2em' }}>presente em valor livre ♡</p>
+            <h3 className="font-script mt-1" style={{ fontSize: 23, color: '#433D37' }}>Quer contribuir com outro valor?</h3>
+            <p className="font-sans mt-2" style={{ fontSize: 12, color: '#716052', lineHeight: 1.55 }}>
+              Caso queira contribuir com algum outro valor, use o QR Code ou copie a chave Pix. Todo carinho será muito bem-vindo!
+            </p>
+            <div className="pix-key-note mt-4 px-3 py-2.5" style={{ background: '#F8F3EA', border: '1px solid rgba(196,180,154,0.58)' }}>
+              <span className="font-sans block" style={{ fontSize: 9, color: '#9B9086', textTransform: 'uppercase', letterSpacing: '0.12em' }}>Pix para</span>
+              <span className="font-serif block mt-0.5" style={{ fontSize: 14, color: '#433D37' }}>{siteConfig.pix.name}</span>
+            </div>
+            <button onClick={handleCopy}
+              className="photo-hover-lift font-sans mt-3 py-2.5 px-4"
+              style={{
+                background: copied ? '#C4CFB3' : '#E4BBB6',
+                border: '1px solid rgba(0,0,0,0.08)',
+                color: '#433D37', cursor: 'pointer',
+                fontWeight: 600, fontSize: 13,
+                transition: 'background 0.3s ease',
+                boxShadow: '1px 2px 6px rgba(0,0,0,0.08)',
+                whiteSpace: 'nowrap',
+              }}>
+              {copied ? 'Chave copiada ♡' : 'Copiar chave Pix'}
+            </button>
           </div>
         </div>
-        <button onClick={handleCopy}
-          className="photo-hover-lift font-sans py-2 px-4"
-          style={{
-            background: copied ? '#C4CFB3' : '#E4BBB6',
-            border: '1px solid rgba(0,0,0,0.08)',
-            color: '#433D37', cursor: 'pointer',
-            fontWeight: 600, fontSize: 13,
-            transition: 'background 0.3s ease',
-            boxShadow: '1px 2px 6px rgba(0,0,0,0.08)',
-            whiteSpace: 'nowrap',
-          }}>
-          {copied ? 'Chave copiada ♡' : 'Copiar chave Pix'}
-        </button>
       </div>
     </Reveal>
   )
@@ -1393,6 +1523,7 @@ function PixCard({ notice }: { notice?: string }) {
 function GiftsSection() {
   const [gifts, setGifts] = useState<Gift[]>(defaultGifts)
   const [quotaNotice, setQuotaNotice] = useState('')
+  const [quotaError, setQuotaError] = useState('')
   const [selectedGiftId, setSelectedGiftId] = useState<string | null>(null)
   const [celebrationId, setCelebrationId] = useState(0)
   const selectedGift = gifts.find(gift => gift.id === selectedGiftId) ?? null
@@ -1405,7 +1536,7 @@ function GiftsSection() {
     void giftService.getAll()
       .then(freshGifts => { if (active) setGifts(freshGifts) })
       .catch(error => {
-        if (active) setQuotaNotice(error instanceof Error ? error.message : 'Não foi possível atualizar as cotas.')
+        if (active) setQuotaError(error instanceof Error ? error.message : 'Não foi possível atualizar as cotas.')
       })
     const unsubscribe = giftService.subscribe(freshGifts => {
       if (active) setGifts(freshGifts)
@@ -1420,12 +1551,8 @@ function GiftsSection() {
     if (!selectedGift) return
     const freshGifts = await giftService.reserve(selectedGift.id, quantity, guestName, mode)
     setGifts(freshGifts)
-    if (mode === 'pix') {
-      navigator.clipboard.writeText(siteConfig.pix.key).catch(() => {})
-      setQuotaNotice(`${guestName}, ${quantity} ${quantity === 1 ? 'cota foi reservada' : 'cotas foram reservadas'} em “${selectedGift.title}” — chave Pix copiada! ♡`)
-    } else {
-      setQuotaNotice(`${guestName}, sua reserva de ${quantity} ${quantity === 1 ? 'cota foi confirmada' : 'cotas foram confirmadas'} em “${selectedGift.title}” ♡`)
-    }
+    setQuotaNotice(`${guestName}, sua reserva de ${quantity} ${quantity === 1 ? 'cota foi confirmada' : 'cotas foram confirmadas'} em “${selectedGift.title}” ♡`)
+    setQuotaError('')
     setCelebrationId(current => current + 1)
     setSelectedGiftId(null)
   }, [selectedGift])
@@ -1436,7 +1563,7 @@ function GiftsSection() {
         <div className="mx-auto py-10 px-4" style={{ maxWidth: 860 }}>
           <Reveal className="text-center mb-10">
             <p className="font-serif uppercase tracking-widest" style={{ fontSize: 11, color: '#9B9086', letterSpacing: '0.25em' }}>com carinho ♡</p>
-            <h2 className="font-serif mt-1" style={{ fontSize: 28, color: '#433D37' }}>Presentes &amp; Pix</h2>
+            <h2 className="font-serif mt-1" style={{ fontSize: 28, color: '#433D37' }}>Lista de Presentes</h2>
             <div style={{ width: 50, height: 1.5, background: '#D6A5A0', margin: '8px auto 0' }}/>
             <p className="font-sans mt-3" style={{ fontSize: 13, color: '#9B9086' }}>
               Sua presença já é o nosso maior presente. Mas criamos algumas cotas divertidas para quem quiser nos mimar... ♡
@@ -1455,7 +1582,7 @@ function GiftsSection() {
             </div>
           </section>
 
-          <DottedRoute d="M0,15 C100,5 200,25 300,10 C400,0 500,20 600,8" width="100%" height={35} className="opacity-40 mb-10"/>
+          <OrganicTrail variant="curl" className="mb-9"/>
 
           {/* Gift quotas connected to Pix */}
           <h3 className="font-script mb-6 text-center" style={{ fontSize: 22, color: '#716052' }}>Escolha uma vaquinha</h3>
@@ -1463,8 +1590,16 @@ function GiftsSection() {
             {gifts.map(g => <GiftCard key={g.id} gift={g} onReserve={(gift) => setSelectedGiftId(gift.id)}/>)}
           </div>
 
+          {quotaError && (
+            <p role="alert" className="font-sans mx-auto mb-8 text-center" style={{ maxWidth: 650, fontSize: 12, color: '#A0524D' }}>
+              {quotaError}
+            </p>
+          )}
+
+          {quotaNotice && <QuotaConfirmation notice={quotaNotice}/>}
+
           <div id="pix" className="mb-14 scroll-mt-6">
-            <PixCard notice={quotaNotice}/>
+            <PixCard/>
           </div>
 
         </div>
@@ -1593,7 +1728,7 @@ function AudioControl() {
 
       <button type="button" data-audio-control onClick={toggle}
         aria-label={playing ? 'Pausar música' : 'Tocar música'}
-        className="floating-corner-control fixed bottom-6 left-6 z-50 flex flex-col items-center justify-center photo-hover"
+        className="audio-control floating-corner-control fixed bottom-6 left-6 z-50 flex flex-col items-center justify-center photo-hover"
         style={{
           background: '#F3EBDD',
           border: '2px dashed #C4B49A',
@@ -1625,7 +1760,7 @@ function BackToTop() {
 
   return (
     <a href="#inicio" aria-label="Voltar ao início"
-      className="floating-corner-control fixed bottom-6 right-6 z-50 photo-hover flex flex-col items-center justify-center"
+      className="back-to-top-control floating-corner-control fixed bottom-6 right-6 z-50 photo-hover flex flex-col items-center justify-center"
       style={{
         background: '#F3EBDD',
         border: '2px solid #C4B49A',
@@ -1642,19 +1777,58 @@ function BackToTop() {
   )
 }
 
+// ─── Theme control ────────────────────────────────────────────────────────────
+
+type ColorTheme = 'light' | 'dark'
+
+function ThemeControl() {
+  const [theme, setTheme] = useState<ColorTheme>(() => {
+    if (typeof window === 'undefined') return 'light'
+    const savedTheme = window.localStorage.getItem('wedding-color-theme')
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    window.localStorage.setItem('wedding-color-theme', theme)
+  }, [theme])
+
+  const dark = theme === 'dark'
+
+  return (
+    <button
+      type="button"
+      aria-label={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+      role="switch"
+      aria-checked={dark}
+      onClick={() => setTheme(dark ? 'light' : 'dark')}
+      className="theme-control fixed z-50"
+    >
+      <span className="theme-switch-track" aria-hidden="true">
+        <span className="theme-switch-symbol theme-switch-sun">☀</span>
+        <span className="theme-switch-symbol theme-switch-moon">☾</span>
+        <span className="theme-switch-thumb"/>
+      </span>
+      <span className="sr-only">{dark ? 'Modo escuro ativo' : 'Modo claro ativo'}</span>
+    </button>
+  )
+}
+
 // ─── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
   return (
-    <div className="relative" style={{ background: '#FAF7F0', minHeight: '100vh' }}>
+    <div className="app-shell relative" style={{ background: '#FAF7F0', minHeight: '100vh' }}>
       {/* Max-width content channel */}
-      <div className="mx-auto" style={{ maxWidth: 980, position: 'relative' }}>
+      <div className="app-channel mx-auto" style={{ maxWidth: 980, position: 'relative' }}>
         <HeroSection/>
+        <WeddingSection/>
         <StorySection/>
         <AdventuresSection/>
-        <PlansSection/>
-        <WeddingSection/>
         <GiftsSection/>
+        <PlansSection/>
         <ClosingSection/>
 
         {/* Footer */}
@@ -1669,6 +1843,7 @@ export default function App() {
       </div>
 
       <AudioControl/>
+      <ThemeControl/>
       <BackToTop/>
     </div>
   )

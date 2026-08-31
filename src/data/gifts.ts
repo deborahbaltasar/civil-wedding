@@ -98,7 +98,7 @@ export const defaultGifts: Gift[] = [
   {
     id: 'vale-faxina',
     title: 'Vale-faxina',
-    description: 'Ajude estes dois bagunceiros a contratar uma faxina e encontrar o chão da casa novamente.',
+    description: 'Ajude estes dois bagunceiros a contratar uma faxina e encontrar o chão da casa novamente de tempos em tempos.',
     icon: '🧹',
     paperColor: '#C8D8DD',
     quotaValue: 200,

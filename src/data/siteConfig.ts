@@ -10,10 +10,10 @@ export const siteConfig = {
   },
   mapsUrl: 'https://maps.google.com', // TODO: Replace with actual Google Maps link
   pix: {
-    key: 'deborah.joao@email.com.br', // TODO: Replace with actual Pix key
-    keyType: 'E-mail',
-    name: 'Deborah & João Filipe',
-    // Place your QR code image at: public/pix-qr.png
+    key: '80c2841c-466f-42d7-992f-bdcd4a9ebf4b',
+    keyType: 'Chave aleatória',
+    name: 'Deborah — Nubank',
+    qrCodeImage: '/pix-qr.png', // Place the QR code image at: public/pix-qr.png
   },
   audio: {
     file: '/audio/married-life.mp3',
