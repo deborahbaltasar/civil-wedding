@@ -1,0 +1,10 @@
+{
+  "description": "This web application offers a platform for users to share and discover inspirational images, encouraging community feedback and suggestions for improvement.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
