@@ -3819,6 +3819,9 @@ function GiftsSection({
   onBalloonPop: (balloonId: string) => void
 }) {
   const [gifts, setGifts] = useState<Gift[]>(defaultGifts)
+  const [giftSort, setGiftSort] = useState<
+    "default" | "alphabetical" | "price-asc" | "price-desc"
+  >("default")
   const [manualReservations, setManualReservations] = useState<
     SavedManualReservation[]
   >(() => loadManualReservations())
@@ -3846,6 +3849,26 @@ function GiftsSection({
       : 0
   })
   const selectedGift = gifts.find((gift) => gift.id === selectedGiftId) ?? null
+  const sortedGifts =
+    giftSort === "default"
+      ? gifts
+      : [...gifts].sort((firstGift, secondGift) => {
+          if (giftSort === "alphabetical") {
+            return firstGift.title.localeCompare(secondGift.title, "pt-BR", {
+              sensitivity: "base",
+            })
+          }
+          const priceDifference =
+            giftSort === "price-asc"
+              ? firstGift.quotaValue - secondGift.quotaValue
+              : secondGift.quotaValue - firstGift.quotaValue
+          return (
+            priceDifference ||
+            firstGift.title.localeCompare(secondGift.title, "pt-BR", {
+              sensitivity: "base",
+            })
+          )
+        })
 
   const closeGiftModal = useCallback(() => {
     saveActivePixSession(null)
@@ -4083,14 +4106,45 @@ function GiftsSection({
           <OrganicTrail variant="curl" className="mb-9" />
 
           {/* Gift quotas connected to Pix */}
-          <h3
-            className="font-script mb-6 text-center"
-            style={{ fontSize: 22, color: "#716052" }}
-          >
-            Ou... contribua com alguma causa
-          </h3>
+          <div className="gift-list-toolbar mb-7">
+            <h3
+              className="font-script text-center"
+              style={{ fontSize: 22, color: "#716052" }}
+            >
+              Ou... contribua com alguma causa
+            </h3>
+            <div className="gift-sort-wrap">
+              <label className="sr-only" htmlFor="gift-sort">
+                Ordenar presentes
+              </label>
+              <div className="gift-sort-field">
+                <select
+                  id="gift-sort"
+                  className="gift-sort-select font-sans"
+                  value={giftSort}
+                  onChange={(event) =>
+                    setGiftSort(
+                      event.target.value as
+                        | "default"
+                        | "alphabetical"
+                        | "price-asc"
+                        | "price-desc",
+                    )
+                  }
+                >
+                  <option value="default">Ordem da lista</option>
+                  <option value="alphabetical">Ordem alfabética</option>
+                  <option value="price-asc">Menor preço</option>
+                  <option value="price-desc">Maior preço</option>
+                </select>
+                <span className="gift-sort-chevron" aria-hidden="true">
+                  ⌄
+                </span>
+              </div>
+            </div>
+          </div>
           <div className="flex flex-wrap gap-5 justify-center mb-10">
-            {gifts.map((g) => (
+            {sortedGifts.map((g) => (
               <GiftCard
                 key={g.id}
                 gift={g}
