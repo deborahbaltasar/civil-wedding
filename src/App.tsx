@@ -3277,15 +3277,15 @@ const balloonPalette = [
   "#D8DCC7",
   "#D6A5A0",
 ]
-const celebrationBalloons = Array.from({ length: 28 }, (_, index) => {
+const celebrationBalloons = Array.from({ length: 72 }, (_, index) => {
   const direction = index % 2 === 0 ? 1 : -1
   const drift = direction * (24 + ((index * 13) % 38))
   return {
     left: 2 + ((index * 37) % 96),
     color: balloonPalette[index % balloonPalette.length],
     size: 27 + ((index * 11) % 27),
-    delay: ((index * 17) % 105) / 100,
-    duration: 5 + ((index * 19) % 22) / 10,
+    delay: ((index * 47) % 820) / 100,
+    duration: 5.6 + ((index * 31) % 74) / 10,
     drift,
     sway: 5 + ((index * 7) % 9),
     swayDuration: 1.8 + ((index * 11) % 14) / 10,
@@ -3307,7 +3307,7 @@ function BalloonCelebration({
   )
 
   useEffect(() => {
-    const timer = window.setTimeout(onComplete, 8500)
+    const timer = window.setTimeout(onComplete, 22000)
     return () => window.clearTimeout(timer)
   }, [onComplete])
 
@@ -3325,7 +3325,7 @@ function BalloonCelebration({
         <button
           type="button"
           key={index}
-          className="celebration-balloon-flight"
+          className={`celebration-balloon-flight ${poppedBalloons.has(index) ? "is-popped" : ""}`}
           onClick={() => popBalloon(index)}
           aria-label={`Estourar balão da comemoração ${index + 1}`}
           tabIndex={-1}
