@@ -2352,12 +2352,62 @@ function WeddingSection() {
 
 // ─── Gifts section ────────────────────────────────────────────────────────────
 
+const MANUAL_RESERVATIONS_STORAGE_KEY = "wedding-manual-reservations-v2"
+
+interface SavedManualReservation {
+  publicToken: string
+  giftId: string
+  giftTitle: string
+  guestName: string
+  quantity: number
+}
+
+function loadManualReservations(): SavedManualReservation[] {
+  if (typeof window === "undefined") return []
+  try {
+    const rawReservations = window.localStorage.getItem(
+      MANUAL_RESERVATIONS_STORAGE_KEY,
+    )
+    if (!rawReservations) return []
+    const reservations = JSON.parse(rawReservations) as SavedManualReservation[]
+    if (!Array.isArray(reservations)) return []
+    return reservations.filter(
+      (reservation) =>
+        typeof reservation.publicToken === "string" &&
+        typeof reservation.giftId === "string" &&
+        typeof reservation.giftTitle === "string" &&
+        typeof reservation.guestName === "string" &&
+        Number.isInteger(reservation.quantity),
+    )
+  } catch {
+    return []
+  }
+}
+
+function saveManualReservations(reservations: SavedManualReservation[]) {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(
+      MANUAL_RESERVATIONS_STORAGE_KEY,
+      JSON.stringify(reservations),
+    )
+  } catch {
+    // A reserva continua válida mesmo se o navegador bloquear o storage.
+  }
+}
+
 function GiftCard({
   gift,
+  reservation,
+  isCancelling,
   onReserve,
+  onCancel,
 }: {
   gift: Gift
+  reservation?: SavedManualReservation
+  isCancelling: boolean
   onReserve: (gift: Gift) => void
+  onCancel: (reservation: SavedManualReservation) => void
 }) {
   const complete = gift.quotaReserved >= gift.quotaTotal
   const remaining = gift.quotaTotal - gift.quotaReserved
@@ -2467,12 +2517,32 @@ function GiftCard({
             Comprar
           </button>
         )}
+        {reservation && (
+          <button
+            type="button"
+            disabled={isCancelling}
+            onClick={() => onCancel(reservation)}
+            className="relative z-20 mt-2 font-sans px-2 py-1.5"
+            style={{
+              background: "rgba(253, 250, 245, 0.72)",
+              border: "1px solid rgba(160, 82, 77, 0.28)",
+              color: "#A0524D",
+              cursor: isCancelling ? "wait" : "pointer",
+              fontSize: 10,
+              fontWeight: 600,
+            }}
+          >
+            {isCancelling
+              ? "Cancelando..."
+              : `Cancelar minha reserva (${reservation.quantity})`}
+          </button>
+        )}
       </div>
     </Reveal>
   )
 }
 
-const ACTIVE_PIX_STORAGE_KEY = "wedding-active-pix-checkout-v1"
+const ACTIVE_PIX_STORAGE_KEY = "wedding-active-pix-checkout-v2"
 
 interface ActivePixSession {
   giftId: string
@@ -3029,23 +3099,6 @@ function GiftReservationModal({
             </div>
 
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled={!canCreatePix}
-                onClick={() => void submitPix()}
-                className="photo-hover-lift px-4 py-3 font-sans"
-                style={{
-                  background: "#E4BBB6",
-                  border: "1px solid rgba(0,0,0,0.08)",
-                  color: "#433D37",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: canCreatePix ? "pointer" : "not-allowed",
-                  opacity: canCreatePix ? 1 : 0.5,
-                }}
-              >
-                {submitMode === "pix" ? "Gerando Pix..." : "Pagar com Pix"}
-              </button>
               <div className="reservation-action relative">
                 <button
                   type="button"
@@ -3083,6 +3136,23 @@ function GiftReservationModal({
                   Vou pagar em dinheiro que nem os Incas e Astecas mesmo
                 </span>
               </div>
+              <button
+                type="button"
+                disabled={!canCreatePix}
+                onClick={() => void submitPix()}
+                className="photo-hover-lift px-4 py-3 font-sans"
+                style={{
+                  background: "#E4BBB6",
+                  border: "1px solid rgba(0,0,0,0.08)",
+                  color: "#433D37",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: canCreatePix ? "pointer" : "not-allowed",
+                  opacity: canCreatePix ? 1 : 0.5,
+                }}
+              >
+                {submitMode === "pix" ? "Gerando Pix..." : "Pagar com Pix"}
+              </button>
             </div>
             {!guestName.trim() && !submitError && (
               <p
@@ -3247,7 +3317,27 @@ function StoreCard({ store }: { store: typeof giftStores[0] }) {
   )
 }
 
-function QuotaConfirmation({ notice }: { notice: string }) {
+function QuotaConfirmation({
+  reservations,
+  pixNotice,
+}: {
+  reservations: SavedManualReservation[]
+  pixNotice?: string
+}) {
+  const notices = [
+    ...reservations.map(
+      (reservation) =>
+        `${reservation.guestName}, sua reserva de ${reservation.quantity} ${
+          reservation.quantity === 1
+            ? "cota foi confirmada"
+            : "cotas foram confirmadas"
+        } em “${reservation.giftTitle}” ♡`,
+    ),
+    ...(pixNotice ? [pixNotice] : []),
+  ]
+
+  if (notices.length === 0) return null
+
   return (
     <Reveal className="mx-auto mb-10" style={{ maxWidth: 650 }}>
       <div
@@ -3281,12 +3371,17 @@ function QuotaConfirmation({ notice }: { notice: string }) {
         >
           presente confirmado ♡
         </p>
-        <p
-          className="font-script mt-2"
-          style={{ fontSize: 17, color: "#8F625E", lineHeight: 1.45 }}
-        >
-          {notice}
-        </p>
+        <div className="mt-2 flex flex-col gap-2">
+          {notices.map((notice, index) => (
+            <p
+              key={`${notice}-${index}`}
+              className="font-script"
+              style={{ fontSize: 17, color: "#8F625E", lineHeight: 1.45 }}
+            >
+              {notice}
+            </p>
+          ))}
+        </div>
         <p
           className="font-sans mt-2"
           style={{ fontSize: 11, color: "#80766C" }}
@@ -3295,6 +3390,148 @@ function QuotaConfirmation({ notice }: { notice: string }) {
         </p>
       </div>
     </Reveal>
+  )
+}
+
+function CancelReservationDialog({
+  reservation,
+  isCancelling,
+  error,
+  onClose,
+  onConfirm,
+}: {
+  reservation: SavedManualReservation
+  isCancelling: boolean
+  error: string
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  const cancelButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    cancelButtonRef.current?.focus()
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isCancelling) onClose()
+    }
+    document.addEventListener("keydown", handleKeyDown)
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [isCancelling, onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-[180] flex items-center justify-center p-4"
+      style={{
+        background: "rgba(67, 61, 55, 0.48)",
+        backdropFilter: "blur(3px)",
+      }}
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !isCancelling) onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cancel-reservation-title"
+        aria-describedby="cancel-reservation-description"
+        className="gift-modal relative w-full px-7 py-8 text-center"
+        style={{
+          maxWidth: 390,
+          background: "#FDFAF5",
+          border: "2px dashed #C4B49A",
+          boxShadow: "0 18px 55px rgba(51, 42, 35, 0.28)",
+          transform: "rotate(-0.4deg)",
+        }}
+      >
+        <WashiTape
+          color="#E4BBB6"
+          width={82}
+          rotate={-2}
+          className="absolute"
+          style={{
+            top: -10,
+            left: "50%",
+            transform: "translateX(-50%) rotate(-2deg)",
+          }}
+        />
+        <span aria-hidden="true" style={{ fontSize: 34 }}>
+          💌
+        </span>
+        <p
+          className="font-serif uppercase tracking-widest mt-2"
+          style={{ fontSize: 9, color: "#9B9086", letterSpacing: "0.2em" }}
+        >
+          desfazer reserva?
+        </p>
+        <h3
+          id="cancel-reservation-title"
+          className="font-serif mt-2"
+          style={{ fontSize: 24, color: "#433D37" }}
+        >
+          {reservation.giftTitle}
+        </h3>
+        <p
+          id="cancel-reservation-description"
+          className="font-script mt-3"
+          style={{ fontSize: 18, color: "#806F60", lineHeight: 1.45 }}
+        >
+          Cancelar {reservation.quantity}{" "}
+          {reservation.quantity === 1 ? "cota reservada" : "cotas reservadas"}?
+        </p>
+        <p
+          className="font-sans mt-2"
+          style={{ fontSize: 11, color: "#9B9086" }}
+        >
+          As cotas voltarão a ficar disponíveis para outras pessoas.
+        </p>
+        {error && (
+          <p
+            role="alert"
+            className="font-sans mt-3"
+            style={{ fontSize: 12, color: "#A0524D" }}
+          >
+            {error}
+          </p>
+        )}
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <button
+            ref={cancelButtonRef}
+            type="button"
+            disabled={isCancelling}
+            onClick={onClose}
+            className="photo-hover-lift px-4 py-3 font-sans"
+            style={{
+              background: "#C4CFB3",
+              border: "1px solid rgba(0,0,0,0.08)",
+              color: "#433D37",
+              cursor: isCancelling ? "not-allowed" : "pointer",
+              opacity: isCancelling ? 0.55 : 1,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            Manter reserva
+          </button>
+          <button
+            type="button"
+            disabled={isCancelling}
+            onClick={onConfirm}
+            className="photo-hover-lift px-4 py-3 font-sans"
+            style={{
+              background: "#E4BBB6",
+              border: "1px solid rgba(0,0,0,0.08)",
+              color: "#7F4642",
+              cursor: isCancelling ? "wait" : "pointer",
+              opacity: isCancelling ? 0.7 : 1,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            {isCancelling ? "Cancelando..." : "Cancelar reserva"}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -3451,6 +3688,15 @@ function PixCard() {
 
 function GiftsSection() {
   const [gifts, setGifts] = useState<Gift[]>(defaultGifts)
+  const [manualReservations, setManualReservations] = useState<
+    SavedManualReservation[]
+  >(() => loadManualReservations())
+  const [cancellingReservationToken, setCancellingReservationToken] = useState<
+    string | null
+  >(null)
+  const [reservationPendingCancellation, setReservationPendingCancellation] =
+    useState<SavedManualReservation | null>(null)
+  const [cancelDialogError, setCancelDialogError] = useState("")
   const [quotaNotice, setQuotaNotice] = useState("")
   const [quotaError, setQuotaError] = useState("")
   const [activePixSession, setActivePixSession] =
@@ -3495,23 +3741,68 @@ function GiftsSection() {
   const handleReserve = useCallback(
     async (quantity: number, guestName: string) => {
       if (!selectedGift) return
-      const freshGifts = await giftService.reserve(
+      const result = await giftService.reserve(
         selectedGift.id,
         quantity,
         guestName,
       )
-      setGifts(freshGifts)
-      setQuotaNotice(
-        `${guestName}, sua reserva de ${quantity} ${
-          quantity === 1 ? "cota foi confirmada" : "cotas foram confirmadas"
-        } em “${selectedGift.title}” ♡`,
-      )
+      const reservation: SavedManualReservation = {
+        publicToken: result.publicToken,
+        giftId: selectedGift.id,
+        giftTitle: selectedGift.title,
+        guestName,
+        quantity,
+      }
+      setManualReservations((current) => {
+        const updated = [...current, reservation]
+        saveManualReservations(updated)
+        return updated
+      })
+      setGifts(result.gifts)
+      setQuotaNotice("")
       setQuotaError("")
       setCelebrationId((current) => current + 1)
       setSelectedGiftId(null)
     },
     [selectedGift],
   )
+
+  const handleCancelReservation = useCallback(async () => {
+    const reservation = reservationPendingCancellation
+    if (!reservation) return
+    setCancellingReservationToken(reservation.publicToken)
+    setQuotaError("")
+    setCancelDialogError("")
+    try {
+      const freshGifts = await giftService.cancelReservation(
+        reservation.publicToken,
+      )
+      setGifts(freshGifts)
+      setManualReservations((current) => {
+        const updated = current.filter(
+          (item) => item.publicToken !== reservation.publicToken,
+        )
+        saveManualReservations(updated)
+        return updated
+      })
+      setQuotaNotice("")
+      setReservationPendingCancellation(null)
+    } catch (error) {
+      setCancelDialogError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível cancelar a reserva.",
+      )
+    } finally {
+      setCancellingReservationToken(null)
+    }
+  }, [reservationPendingCancellation])
+
+  const closeCancelDialog = useCallback(() => {
+    if (cancellingReservationToken) return
+    setReservationPendingCancellation(null)
+    setCancelDialogError("")
+  }, [cancellingReservationToken])
 
   const handleCreatePix = useCallback(
     async (quantity: number, guestName: string) => {
@@ -3635,7 +3926,19 @@ function GiftsSection() {
               <GiftCard
                 key={g.id}
                 gift={g}
+                reservation={manualReservations.find(
+                  (reservation) => reservation.giftId === g.id,
+                )}
+                isCancelling={manualReservations.some(
+                  (reservation) =>
+                    reservation.giftId === g.id &&
+                    reservation.publicToken === cancellingReservationToken,
+                )}
                 onReserve={(gift) => setSelectedGiftId(gift.id)}
+                onCancel={(reservation) => {
+                  setCancelDialogError("")
+                  setReservationPendingCancellation(reservation)
+                }}
               />
             ))}
           </div>
@@ -3650,7 +3953,12 @@ function GiftsSection() {
             </p>
           )}
 
-          {quotaNotice && <QuotaConfirmation notice={quotaNotice} />}
+          {(manualReservations.length > 0 || quotaNotice) && (
+            <QuotaConfirmation
+              reservations={manualReservations}
+              pixNotice={quotaNotice}
+            />
+          )}
 
           <div id="pix" className="mb-14 scroll-mt-6">
             <PixCard />
@@ -3681,6 +3989,18 @@ function GiftsSection() {
           onReserve={handleReserve}
           onCreatePix={handleCreatePix}
           onPaid={handlePixPaid}
+        />
+      )}
+      {reservationPendingCancellation && (
+        <CancelReservationDialog
+          reservation={reservationPendingCancellation}
+          isCancelling={
+            cancellingReservationToken ===
+            reservationPendingCancellation.publicToken
+          }
+          error={cancelDialogError}
+          onClose={closeCancelDialog}
+          onConfirm={() => void handleCancelReservation()}
         />
       )}
       {celebrationId > 0 && (

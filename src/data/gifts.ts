@@ -23,6 +23,11 @@ export interface PixCheckout {
   expiresAt: string
 }
 
+export interface ManualReservationResult {
+  publicToken: string
+  gifts: Gift[]
+}
+
 export interface GiftReservation {
   id: string
   giftId: string
@@ -144,17 +149,6 @@ export const defaultGifts: Gift[] = [
     quotaTotal: 8,
     quotaReserved: 0,
   },
-  {
-    id: "teste-pix-producao",
-    title: "Teste Pix",
-    description:
-      "Cota temporária de R$ 1 para validar o pagamento Pix em produção.",
-    icon: "🧪",
-    paperColor: "#E8E1F0",
-    quotaValue: 1,
-    quotaTotal: 1,
-    quotaReserved: 0,
-  },
 ]
 
 function mapDatabaseGift(gift: DatabaseGift): Gift {
@@ -219,19 +213,37 @@ export const giftService = {
     id: string,
     quantity: number,
     guestName: string,
-  ): Promise<Gift[]> => {
+  ): Promise<ManualReservationResult> => {
     if (!supabase)
       throw new Error(
         "As reservas online ainda não foram conectadas ao Supabase.",
       )
-    const { error } = await supabase.rpc("reserve_gift", {
+    const { data, error } = await supabase.rpc("create_manual_gift_reservation", {
       p_gift_id: id,
       p_guest_name: guestName.trim(),
       p_quantity: quantity,
-      p_mode: "reserve",
     })
 
     if (error) throw new Error(friendlyReservationError(error.message))
+    const publicToken = (data?.[0] as { checkout_token?: string } | undefined)
+      ?.checkout_token
+    if (!publicToken)
+      throw new Error("Não foi possível identificar a reserva criada.")
+    return { publicToken, gifts: await giftService.getAll() }
+  },
+
+  cancelReservation: async (publicToken: string): Promise<Gift[]> => {
+    if (!supabase)
+      throw new Error(
+        "As reservas online ainda não foram conectadas ao Supabase.",
+      )
+    const { data, error } = await supabase.rpc(
+      "cancel_manual_gift_reservation",
+      { p_public_token: publicToken },
+    )
+    if (error) throw new Error(friendlyReservationError(error.message))
+    if (!data)
+      throw new Error("Essa reserva já foi cancelada ou não está mais disponível.")
     return giftService.getAll()
   },
 
