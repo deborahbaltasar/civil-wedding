@@ -4,6 +4,11 @@ import { siteConfig } from "./data/siteConfig"
 import { defaultGifts, giftService } from "./data/gifts"
 import type { Gift, PixCheckout, PixPaymentStatus } from "./data/gifts"
 import { giftStores } from "./data/giftStores"
+import { rewardTrackingService, trackedRewardIds } from "./data/rewards"
+import type {
+  RewardRegistration,
+  TrackedRewardId,
+} from "./data/rewards"
 
 // ─── Scroll reveal hook ───────────────────────────────────────────────────────
 
@@ -4409,6 +4414,12 @@ const generousFriendAchievement = {
 type EasterEggId = (typeof easterEggs)[number]["id"]
 type EasterEgg = (typeof easterEggs)[number]
 type RewardContent = EasterEgg | typeof generousFriendAchievement
+type RewardCodeState =
+  | ({ status: "ready" } & Pick<
+      RewardRegistration,
+      "visitorCode" | "rewardCode"
+    >)
+  | { status: "loading" | "error" }
 const easterEggIds: ReadonlySet<string> = new Set(
   easterEggs.map((easterEgg) => easterEgg.id),
 )
@@ -4426,10 +4437,14 @@ function readStoredStringSet(key: string) {
 function RewardModal({
   reward,
   isEasterEgg,
+  codeState,
+  onRetryCode,
   onClose,
 }: {
   reward: RewardContent
   isEasterEgg: boolean
+  codeState?: RewardCodeState
+  onRetryCode: () => void
   onClose: () => void
 }) {
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -4530,13 +4545,44 @@ function RewardModal({
         >
           {reward.message}
         </p>
+        <div
+          className={`easter-egg-reward-code font-sans is-${codeState?.status ?? "loading"}`}
+          aria-live="polite"
+        >
+          {codeState?.status === "ready" ? (
+            <>
+              <span>Código do mimo</span>
+              <strong>{codeState.rewardCode}</strong>
+              <small>Código do visitante: {codeState.visitorCode}</small>
+            </>
+          ) : codeState?.status === "error" ? (
+            <span>
+              Não conseguimos gerar seu código. Tente novamente sem fechar esta
+              tela.
+            </span>
+          ) : (
+            <span>Preparando seu código secreto…</span>
+          )}
+        </div>
         <button
           ref={actionButtonRef}
           type="button"
           className="easter-egg-modal-action font-script"
-          onClick={onClose}
+          aria-disabled={!codeState || codeState.status === "loading"}
+          onClick={() => {
+            if (!codeState || codeState.status === "loading") return
+            if (codeState.status === "error") {
+              onRetryCode()
+              return
+            }
+            onClose()
+          }}
         >
-          Já tirei meu print ♡
+          {!codeState || codeState.status === "loading"
+            ? "Gerando meu código…"
+            : codeState.status === "error"
+              ? "Tentar gerar meu código"
+              : "Já tirei meu print ♡"}
         </button>
         {isEasterEgg && (
           <div className="easter-egg-modal-dots" aria-hidden="true">
@@ -4790,6 +4836,17 @@ function ThemeControl({
 
 export default function App() {
   const [easterEggQueue, setEasterEggQueue] = useState<EasterEggId[]>([])
+  const [rewardCodes, setRewardCodes] = useState<
+    Partial<Record<TrackedRewardId, RewardCodeState>>
+  >(() => {
+    const storedEntries = trackedRewardIds.flatMap((rewardId) => {
+      const stored = rewardTrackingService.getStored(rewardId)
+      return stored
+        ? ([[rewardId, { status: "ready", ...stored }]] as const)
+        : []
+    })
+    return Object.fromEntries(storedEntries)
+  })
   const [generousFriendUnlocked, setGenerousFriendUnlocked] = useState(false)
   const [generousFriendDismissed, setGenerousFriendDismissed] = useState(
     () =>
@@ -4797,6 +4854,7 @@ export default function App() {
       window.localStorage.getItem(GENEROUS_FRIEND_STORAGE_KEY) === "true",
   )
   const pendingEasterEggsRef = useRef<Set<EasterEggId>>(new Set())
+  const pendingRewardRequestsRef = useRef<Set<TrackedRewardId>>(new Set())
   const [foundEasterEggs] = useState<Set<EasterEggId>>(() => {
     const storedIds = readStoredStringSet(EASTER_EGG_STORAGE_KEY)
     return new Set(
@@ -4816,6 +4874,37 @@ export default function App() {
     return "light"
   })
 
+  const trackReward = useCallback((rewardId: TrackedRewardId) => {
+    if (pendingRewardRequestsRef.current.has(rewardId)) return
+
+    const stored = rewardTrackingService.getStored(rewardId)
+    setRewardCodes((current) => ({
+      ...current,
+      [rewardId]: stored
+        ? { status: "ready", ...stored }
+        : { status: "loading" },
+    }))
+    pendingRewardRequestsRef.current.add(rewardId)
+
+    void rewardTrackingService
+      .register(rewardId)
+      .then((registration) => {
+        setRewardCodes((current) => ({
+          ...current,
+          [rewardId]: { status: "ready", ...registration },
+        }))
+      })
+      .catch(() => {
+        setRewardCodes((current) => {
+          if (current[rewardId]?.status === "ready") return current
+          return { ...current, [rewardId]: { status: "error" } }
+        })
+      })
+      .finally(() => {
+        pendingRewardRequestsRef.current.delete(rewardId)
+      })
+  }, [])
+
   const unlockEasterEgg = useCallback(
     (easterEggId: EasterEggId) => {
       if (
@@ -4824,6 +4913,7 @@ export default function App() {
       ) {
         return
       }
+      trackReward(easterEggId)
       pendingEasterEggsRef.current.add(easterEggId)
       setEasterEggQueue((current) =>
         current.includes(easterEggId)
@@ -4831,7 +4921,7 @@ export default function App() {
           : [...current, easterEggId],
       )
     },
-    [foundEasterEggs],
+    [foundEasterEggs, trackReward],
   )
 
   const handleThemeChange = useCallback(
@@ -4875,8 +4965,11 @@ export default function App() {
   )
 
   const unlockGenerousFriend = useCallback(() => {
-    if (!generousFriendDismissed) setGenerousFriendUnlocked(true)
-  }, [generousFriendDismissed])
+    if (!generousFriendDismissed) {
+      trackReward("generous-friend")
+      setGenerousFriendUnlocked(true)
+    }
+  }, [generousFriendDismissed, trackReward])
 
   const dismissGenerousFriend = useCallback(() => {
     setGenerousFriendUnlocked(false)
@@ -4902,6 +4995,11 @@ export default function App() {
     document.documentElement.style.colorScheme = theme
     window.localStorage.setItem("wedding-color-theme", theme)
   }, [theme])
+
+  useEffect(() => {
+    foundEasterEggs.forEach((easterEggId) => trackReward(easterEggId))
+    if (generousFriendDismissed) trackReward("generous-friend")
+  }, [foundEasterEggs, generousFriendDismissed, trackReward])
 
   useEffect(() => {
     const openedAt = Date.now()
@@ -5017,6 +5115,8 @@ export default function App() {
           key={activeEasterEgg.id}
           reward={activeEasterEgg}
           isEasterEgg
+          codeState={rewardCodes[activeEasterEgg.id]}
+          onRetryCode={() => trackReward(activeEasterEgg.id)}
           onClose={dismissCurrentEasterEgg}
         />
       )}
@@ -5024,6 +5124,8 @@ export default function App() {
         <RewardModal
           reward={generousFriendAchievement}
           isEasterEgg={false}
+          codeState={rewardCodes[generousFriendAchievement.id]}
+          onRetryCode={() => trackReward(generousFriendAchievement.id)}
           onClose={dismissGenerousFriend}
         />
       )}
