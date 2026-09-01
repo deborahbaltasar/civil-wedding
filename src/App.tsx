@@ -1554,7 +1554,7 @@ function HeroSection({
               }
             >
               <div
-                className="flex flex-col items-center justify-center px-3 py-3 font-script"
+                className="hero-love-note flex flex-col items-center justify-center px-3 py-3 font-script"
                 style={{
                   background: "#F3E3AD",
                   border: "1px solid rgba(0,0,0,0.08)",
@@ -4374,7 +4374,7 @@ const easterEggs = [
     accent: "#8E9A7B",
     tape: "#C4CFB3",
     message:
-      "Você não veio só pelo convite: abriu as fotos e foi investigar nossas aventuras. A curiosidade será devidamente recompensada! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo adocicado.",
+      "Você não veio só pelo convite: abriu as fotos e foi investigar nossas aventuras. A curiosidade será devidamente recompensada! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
   },
   {
     id: "balloons",
@@ -4392,7 +4392,7 @@ const easterEggs = [
     accent: "#C99B52",
     tape: "#E9D69B",
     message:
-      "Você ouviu a música inteira, sem pausar e sem pular! Definitivamente entrou no clima da festa. Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo adocicado.",
+      "Você ouviu a música inteira, sem pausar e sem pular! Definitivamente entrou no clima da festa. Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
   },
 ] as const
 

@@ -1741,6 +1741,13 @@ html[data-theme='dark'] .hero-car-frame {
   box-shadow: 3px 7px 20px rgba(0, 0, 0, 0.3) !important;
 }
 
+html[data-theme='dark'] .hero-side-right .hero-love-note {
+  color: #51463D !important;
+  background: #F3E3AD !important;
+  border-color: rgba(95, 77, 60, 0.24) !important;
+  text-shadow: 0 1px 0 rgba(255, 251, 238, 0.45);
+}
+
 html[data-theme='dark'] .couple-lettering-image {
   filter: invert(91%) sepia(9%) saturate(345%) hue-rotate(342deg) brightness(96%) contrast(90%);
 }
