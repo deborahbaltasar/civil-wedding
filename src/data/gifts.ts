@@ -65,7 +65,7 @@ export const defaultGifts: Gift[] = [
     id: "game-night",
     title: "Game Night",
     description:
-      "Ajude a melhorar nosso repertório de jogos para as nossas famosas noites de Game Night.",
+      "Ajude a melhorar nosso repertório de jogos para as nossas famosas noites de Game Night. Ou jogue apenas Coup pelo resto da vida.",
     icon: "🎲",
     paperColor: "#B9CED8",
     quotaValue: 70,
