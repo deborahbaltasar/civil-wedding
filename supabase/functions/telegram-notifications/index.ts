@@ -15,6 +15,21 @@ type NotificationPayload = Record<string, unknown>
 const TELEGRAM_API = "https://api.telegram.org"
 const INTERNAL_SECRET_HEADER = "x-telegram-notification-secret"
 
+class PairingError extends Error {
+  constructor(readonly reason: string) {
+    super(reason)
+  }
+}
+
+class TelegramApiError extends Error {
+  constructor(
+    readonly status: number,
+    description: string,
+  ) {
+    super(description)
+  }
+}
+
 function asText(value: unknown) {
   return typeof value === "string" ? value : ""
 }
@@ -52,6 +67,26 @@ function safeSecretEquals(received: string, expected: string) {
     difference |= receivedBytes[index] ^ expectedBytes[index]
   }
   return difference === 0
+}
+
+function getPairingCommand(text: string | undefined) {
+  const [command = "", ...argumentsList] = text?.trim().split(/\s+/) ?? []
+  const normalizedCommand = command.toLowerCase()
+  const isSupportedCommand =
+    normalizedCommand === "/start" ||
+    normalizedCommand.startsWith("/start@") ||
+    normalizedCommand === "/pair" ||
+    normalizedCommand.startsWith("/pair@")
+
+  return { isSupportedCommand, argument: argumentsList.join(" ") }
+}
+
+function isPairingCommand(text: string | undefined, pairingCode: string) {
+  const command = getPairingCommand(text)
+  return (
+    command.isSupportedCommand &&
+    safeSecretEquals(command.argument, pairingCode)
+  )
 }
 
 async function isInternalRequestAuthorized(request: Request) {
@@ -141,7 +176,10 @@ async function telegramRequest<T>(
   }
 
   if (!response.ok || !result.ok) {
-    throw new Error(result.description || "Telegram request failed")
+    throw new TelegramApiError(
+      response.status,
+      result.description || "Telegram request failed",
+    )
   }
 
   return result.result as T
@@ -159,27 +197,79 @@ async function getPairedChatId() {
   return data?.chat_id ? Number(data.chat_id) : null
 }
 
-async function pairPrivateChat(token: string) {
-  const currentChatId = await getPairedChatId()
+async function pairPrivateChat(token: string, requestedPairingCode?: string) {
+  const currentChatId = await getPairedChatId().catch(() => {
+    throw new PairingError("settings_read_failed")
+  })
   if (currentChatId) return { paired: true, alreadyPaired: true }
+
+  const pairingCode = Deno.env.get("TELEGRAM_PAIRING_CODE")
+  if (!pairingCode) throw new PairingError("pairing_code_missing")
+  const requestCanIdentifyChat = requestedPairingCode !== undefined
+  if (
+    requestCanIdentifyChat &&
+    !safeSecretEquals(requestedPairingCode, pairingCode)
+  ) {
+    throw new PairingError("pairing_code_invalid")
+  }
 
   const updates = await telegramRequest<TelegramUpdate[]>(
     token,
     "getUpdates?allowed_updates=%5B%22message%22%5D",
-  )
+  ).catch((error: unknown) => {
+    if (error instanceof TelegramApiError) {
+      if (error.status === 401) {
+        throw new PairingError("bot_token_rejected")
+      }
+      if (
+        error.status === 409 ||
+        error.message.toLowerCase().includes("webhook")
+      ) {
+        throw new PairingError("telegram_webhook_active")
+      }
+      if (error.status === 429) {
+        throw new PairingError("telegram_rate_limited")
+      }
+      throw new PairingError(`telegram_http_${error.status}`)
+    }
+    throw new PairingError("telegram_connection_failed")
+  })
   const privateStarts = updates
     .filter(
       (update) =>
         update.message?.chat?.type === "private" &&
         typeof update.message.chat.id === "number" &&
         update.message.from?.is_bot !== true &&
-        update.message.text?.startsWith("/start"),
+        (isPairingCommand(update.message.text, pairingCode) ||
+          (requestCanIdentifyChat &&
+            getPairingCommand(update.message.text).isSupportedCommand)),
     )
     .sort((first, second) => second.update_id - first.update_id)
   const chatId = privateStarts[0]?.message?.chat?.id
 
   if (!chatId) {
-    return { paired: false, needsStart: true }
+    const privateMessages = updates.filter(
+      (update) => update.message?.chat?.type === "private",
+    )
+    const pairingCommands = privateMessages.filter((update) => {
+      const command = update.message?.text?.trim().split(/\s+/)[0]?.toLowerCase()
+      return (
+        command === "/start" ||
+        command?.startsWith("/start@") ||
+        command === "/pair" ||
+        command?.startsWith("/pair@")
+      )
+    })
+
+    return {
+      paired: false,
+      needsStart: true,
+      diagnostics: {
+        receivedUpdates: updates.length,
+        privateMessages: privateMessages.length,
+        pairingCommands: pairingCommands.length,
+      },
+    }
   }
 
   const supabase = createAdminClient()
@@ -187,7 +277,9 @@ async function pairPrivateChat(token: string) {
     singleton: true,
     chat_id: chatId,
   })
-  if (error && error.code !== "23505") throw error
+  if (error && error.code !== "23505") {
+    throw new PairingError("settings_write_failed")
+  }
 
   await telegramRequest(token, "sendMessage", {
     chat_id: chatId,
@@ -197,6 +289,8 @@ async function pairPrivateChat(token: string) {
       "A partir de agora, você receberá aqui as novas reservas, os Pix confirmados e as descobertas dos easter eggs. 🤫",
     ].join("\n"),
     parse_mode: "HTML",
+  }).catch(() => {
+    throw new PairingError("confirmation_send_failed")
   })
 
   return { paired: true, alreadyPaired: false }
@@ -281,20 +375,24 @@ Deno.serve(async (request) => {
   if (optionsResponse) return optionsResponse
   if (request.method !== "POST") return json({ error: "Método inválido." }, 405)
 
-  const token = Deno.env.get("TELEGRAM_BOT_TOKEN")
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN")?.trim().replace(/^bot/i, "")
   if (!token) return json({ error: "Telegram não configurado." }, 503)
 
+  const body = (await request.json().catch(() => ({}))) as {
+    action?: string
+    eventId?: string
+    pairingCode?: string
+  }
+
   try {
+    if (body.action === "pair") {
+      return json(await pairPrivateChat(token, body.pairingCode))
+    }
+
     if (!(await isInternalRequestAuthorized(request))) {
       return json({ error: "Não autorizado." }, 401)
     }
 
-    const body = (await request.json().catch(() => ({}))) as {
-      action?: string
-      eventId?: string
-    }
-
-    if (body.action === "pair") return json(await pairPrivateChat(token))
     if (body.action === "drain") {
       const pairing = await pairPrivateChat(token)
       if (!pairing.paired) return json(pairing)
@@ -304,7 +402,13 @@ Deno.serve(async (request) => {
     if (!body.eventId) return json({ error: "Evento inválido." }, 400)
 
     return json(await processEvent(token, body.eventId))
-  } catch {
+  } catch (error) {
+    if (body.action === "pair" && error instanceof PairingError) {
+      return json(
+        { error: "Não foi possível concluir o pareamento.", reason: error.reason },
+        500,
+      )
+    }
     return json({ error: "Não foi possível processar a notificação." }, 500)
   }
 })
