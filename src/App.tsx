@@ -4379,7 +4379,7 @@ const easterEggs = [
     accent: "#8E9A7B",
     tape: "#C4CFB3",
     message:
-      "Você não veio só pelo convite: abriu as fotos e foi investigar nossas aventuras. A curiosidade será devidamente recompensada! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
+      "Você não veio só pelo convite: abriu as fotos e foi investigar nossas aventuras. A curiosidade será devidamente recompensada! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar uma foto Polaroid com quem você quiser.",
   },
   {
     id: "balloons",
