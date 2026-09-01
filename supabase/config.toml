@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.expire-pending-pix]
 verify_jwt = false
+
+[functions.telegram-notifications]
+verify_jwt = false
