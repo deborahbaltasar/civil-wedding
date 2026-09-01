@@ -53,6 +53,26 @@ function formatCurrency(value: unknown) {
   }).format(asNumber(value))
 }
 
+function formatFortalezaTime(payload: NotificationPayload) {
+  const timestamp =
+    asText(payload.paidAt) ||
+    asText(payload.unlockedAt) ||
+    asText(payload.createdAt)
+  if (!timestamp) return ""
+
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) return ""
+
+  const time = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Fortaleza",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date)
+
+  return `🕒 ${time.replace(":", "h")}`
+}
+
 function pluralizeQuotas(quantity: number) {
   return quantity === 1 ? "1 cota" : `${quantity} cotas`
 }
@@ -105,6 +125,8 @@ async function isInternalRequestAuthorized(request: Request) {
 }
 
 function formatNotification(kind: string, payload: NotificationPayload) {
+  const eventTime = formatFortalezaTime(payload)
+
   if (kind === "gift_reserved" || kind === "gift_paid") {
     const quantity = asNumber(payload.quantity)
     const heading =
@@ -118,6 +140,7 @@ function formatNotification(kind: string, payload: NotificationPayload) {
       `<b>${escapeHtml(payload.guestName)}</b> ${action} ${pluralizeQuotas(quantity)} de <b>${escapeHtml(payload.giftTitle)}</b>.`,
       `Valor: <b>${formatCurrency(payload.totalValue)}</b>`,
       `Forma: ${payment}`,
+      eventTime,
     ].join("\n")
   }
 
@@ -133,6 +156,7 @@ function formatNotification(kind: string, payload: NotificationPayload) {
       `O visitante <b>${visitorCode}</b> desbloqueou <b>${rewardTitle}</b>.`,
       `Código do mimo: <code>${rewardCode}</code>`,
       "Essa conquista especial não entra na contagem dos 8 easter eggs.",
+      eventTime,
     ].join("\n")
   }
 
@@ -143,6 +167,7 @@ function formatNotification(kind: string, payload: NotificationPayload) {
       `O visitante <b>${visitorCode}</b> encontrou <b>${rewardTitle}</b> e completou os 8 easter eggs!`,
       `Código do mimo: <code>${rewardCode}</code>`,
       "Preparem o prêmio e os aplausos. 👏",
+      eventTime,
     ].join("\n")
   }
 
@@ -156,6 +181,7 @@ function formatNotification(kind: string, payload: NotificationPayload) {
     `O visitante <b>${visitorCode}</b> encontrou <b>${rewardTitle}</b>.`,
     `Progresso: <b>${found}/8 encontrados</b>`,
     `Código do mimo: <code>${rewardCode}</code>`,
+    eventTime,
   ].join("\n")
 }
 
