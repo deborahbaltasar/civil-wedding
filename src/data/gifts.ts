@@ -149,6 +149,28 @@ export const defaultGifts: Gift[] = [
     quotaTotal: 8,
     quotaReserved: 0,
   },
+  {
+    id: "tv-quarto",
+    title: "Só Mais um Episódio",
+    description:
+      "Ajude a colocar uma TV no quarto do casal para aquelas maratonas que começam com “só um episódio” e terminam de madrugada.",
+    icon: "📺",
+    paperColor: "#F3E3AD",
+    quotaValue: 300,
+    quotaTotal: 7,
+    quotaReserved: 0,
+  },
+  {
+    id: "controle-portao-estacionamento",
+    title: "Cota exclusiva",
+    description:
+      "Essa cota é especial e única: ajude a comprar o segundo controle do portão do estacionamento, porque o João se recusa a pagar R$ 80 em um controle.",
+    icon: "🔑",
+    paperColor: "#E8E1F0",
+    quotaValue: 80,
+    quotaTotal: 1,
+    quotaReserved: 0,
+  },
 ]
 
 function mapDatabaseGift(gift: DatabaseGift): Gift {
