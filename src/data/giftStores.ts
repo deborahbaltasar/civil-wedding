@@ -24,12 +24,4 @@ export const giftStores: GiftStore[] = [
     color: '#B9CED8',
     icon: '🍽️',
   },
-  {
-    id: 'etna',
-    name: 'Etna',
-    description: 'Itens para o nosso cantinho',
-    url: 'https://www.etna.com.br', // TODO: Replace with actual list URL
-    color: '#C4CFB3',
-    icon: '🛋️',
-  },
 ]

@@ -8,7 +8,7 @@ export const siteConfig = {
     address: '',                 // Add the full street address when available
     city: '',                    // Add the city/state when available
   },
-  mapsUrl: 'https://maps.google.com', // TODO: Replace with actual Google Maps link
+  mapsUrl: 'https://maps.app.goo.gl/H66MrThRWCNrWbaG6',
   pix: {
     key: '80c2841c-466f-42d7-992f-bdcd4a9ebf4b',
     keyType: 'Chave aleatória',
@@ -18,6 +18,8 @@ export const siteConfig = {
   audio: {
     file: '/audio/married-life.mp3',
     title: 'Married Life',
+    darkFile: '/audio/married-life-acoustic.mp3',
+    darkTitle: 'Married Life Dark',
     artist: 'Michael Giacchino',
   },
 }
