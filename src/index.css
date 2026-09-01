@@ -766,6 +766,40 @@ section {
 }
 
 /* Photo interaction */
+.story-tropes {
+  padding-top: 13px;
+  border-top: 1px dashed rgba(214, 165, 160, 0.62);
+}
+
+.story-tropes-label {
+  margin: 0 0 10px;
+  color: #C98F8A;
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+.story-tropes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 6px;
+}
+
+.story-trope {
+  display: inline-flex;
+  padding: 4px 8px;
+  color: #716052;
+  background: #F4E9DF;
+  border: 1px solid rgba(201, 148, 137, 0.45);
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  line-height: 1.2;
+  transform: rotate(-0.6deg);
+}
+
+.story-trope:nth-child(even) { transform: rotate(0.7deg); }
+
 .adventure-photo-trigger {
   display: block;
   padding: 0;
@@ -1798,6 +1832,16 @@ html[data-theme='dark'] .gift-modal .easter-egg-preview-kicker {
   background: #E9DED0;
   border: 1px solid rgba(103, 91, 87, 0.28);
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme='dark'] .story-tropes {
+  border-top-color: rgba(214, 165, 160, 0.42);
+}
+
+html[data-theme='dark'] .story-trope {
+  color: #E9DED0 !important;
+  background: #4A4145;
+  border-color: rgba(221, 177, 168, 0.42);
 }
 
 html[data-theme='dark'] .store-card {

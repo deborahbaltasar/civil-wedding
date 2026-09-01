@@ -1659,15 +1659,15 @@ function StorySection() {
                     letterSpacing: "0.2em",
                   }}
                 >
-                  nossa história ♡
+                  era uma vez... ♡
                 </p>
                 <h2
                   className="font-serif"
                   style={{ fontSize: 26, color: "#433D37" }}
                 >
-                  Nossa
+                  O Nosso
                   <br />
-                  História
+                  Enredo
                 </h2>
                 <div
                   style={{
@@ -1681,16 +1681,27 @@ function StorySection() {
                   className="font-sans"
                   style={{ fontSize: 13.5, color: "#716052", lineHeight: 1.7 }}
                 >
-                  Do primeiro olhar ao "sim", cada passo foi especial. Entre
-                  viagens, cafés e planos compartilhados, descobrimos que a
-                  melhor aventura é caminhar juntos.
+                  Ela encontrou nele a calmaria e a leveza de que precisava.
+                  Ele encontrou nela alguém com quem sonhar alto e viver novas
+                  aventuras. Juntos, encontraram um lar um no outro.
                 </p>
-                <p
-                  className="font-script mt-4"
-                  style={{ fontSize: 16, color: "#D6A5A0" }}
-                >
-                  E o melhor ainda está por vir... ♡
-                </p>
+                <div className="story-tropes mt-5">
+                  <p className="story-tropes-label font-script">
+                    Digna de um Livro de Romance:
+                  </p>
+                  <div className="story-tropes-list">
+                    {[
+                      "Friends to Lovers",
+                      "Golden Retriever",
+                      "Second Chances",
+                      "Grumpy × Sunshine",
+                    ].map((trope) => (
+                      <span key={trope} className="story-trope font-sans">
+                        {trope}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             </Reveal>
 
