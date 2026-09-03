@@ -2571,7 +2571,13 @@ function GiftCard({
         </p>
         <div
           className="mt-2 flex flex-wrap justify-center gap-1"
-          aria-label={`${gift.quotaReserved} de ${gift.quotaTotal} cotas escolhidas`}
+          aria-label={
+            complete
+              ? `Todas as ${gift.quotaTotal} cotas foram escolhidas`
+              : remaining === 1
+                ? `Falta 1 cota de ${gift.quotaTotal}`
+                : `Faltam ${remaining} cotas de ${gift.quotaTotal}`
+          }
         >
           {Array.from({ length: gift.quotaTotal }, (_, index) => (
             <span
@@ -2599,7 +2605,9 @@ function GiftCard({
         >
           {complete
             ? "todas escolhidas"
-            : `${remaining} de ${gift.quotaTotal} cotas`}
+            : remaining === 1
+              ? `Falta 1 cota de ${gift.quotaTotal}`
+              : `Faltam ${remaining} cotas de ${gift.quotaTotal}`}
         </p>
         {!complete && (
           <button
