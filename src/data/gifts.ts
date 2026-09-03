@@ -87,7 +87,7 @@ export const defaultGifts: Gift[] = [
     id: "condominio-torre-2",
     title: "Roubo do condomínio",
     description:
-      "Ajude a pagar o roubo do condomínio enquanto a torre 2 não fica pronta.",
+      "Condomínio já é caro, né? Agora imagine dividir a conta entre os moradores de uma torre só. Ajude os noivos a bancar esse roubo enquanto a torre 2 não fica pronta.",
     icon: "🏢",
     paperColor: "#C4CFB3",
     quotaValue: 250,
