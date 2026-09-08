@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/ranking",
+      "destination": "/index.html"
+    }
+  ]
+}
