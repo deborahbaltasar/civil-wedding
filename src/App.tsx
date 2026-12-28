@@ -4,11 +4,6 @@ import { siteConfig } from "./data/siteConfig"
 import { defaultGifts, giftService } from "./data/gifts"
 import type { Gift, PixCheckout, PixPaymentStatus } from "./data/gifts"
 import { giftStores } from "./data/giftStores"
-import { rewardTrackingService, trackedRewardIds } from "./data/rewards"
-import type {
-  RewardRegistration,
-  TrackedRewardId,
-} from "./data/rewards"
 import BalloonCelebration from "./components/BalloonCelebration"
 
 // ─── Scroll reveal hook ───────────────────────────────────────────────────────
@@ -1105,14 +1100,14 @@ const NAV_CARDS: {
   icon: NavIconName
   rotate: number
 }[] = [
+  { anchor: "#historia", label: "Nossa História", icon: "book", rotate: -1.2 },
+  { anchor: "#aventuras", label: "Aventuras", icon: "map", rotate: 0.6 },
   {
     anchor: "#casamento",
     label: "Casamento Civil",
     icon: "rings",
     rotate: 0.8,
   },
-  { anchor: "#historia", label: "Nossa História", icon: "book", rotate: -1.2 },
-  { anchor: "#aventuras", label: "Aventuras", icon: "map", rotate: 0.6 },
   {
     anchor: "#presentes",
     label: "Lista de Presentes",
@@ -1193,11 +1188,7 @@ function NavCard({ anchor, label, icon, rotate }: typeof NAV_CARDS[0]) {
   )
 }
 
-function HeroBalloonCluster({
-  onBalloonPop,
-}: {
-  onBalloonPop: (balloonId: string) => void
-}) {
+function HeroBalloonCluster() {
   const [poppedBalloons, setPoppedBalloons] = useState<Set<number>>(
     () => new Set(),
   )
@@ -1218,7 +1209,6 @@ function HeroBalloonCluster({
   const popBalloon = (index: number) => {
     if (poppedBalloons.has(index)) return
     setPoppedBalloons((current) => new Set(current).add(index))
-    onBalloonPop(String(index))
   }
 
   return (
@@ -1323,11 +1313,7 @@ function HeroBalloonCluster({
 
 // ─── Hero section ─────────────────────────────────────────────────────────────
 
-function HeroSection({
-  onBalloonPop,
-}: {
-  onBalloonPop: (balloonId: string) => void
-}) {
+function HeroSection() {
   return (
     <section
       id="inicio"
@@ -1377,7 +1363,7 @@ function HeroSection({
             }
           >
             <div className="hero-photo-balloon-rig">
-              <HeroBalloonCluster onBalloonPop={onBalloonPop} />
+              <HeroBalloonCluster />
               <PhotoWithCorners
                 className="photo-hover"
                 style={{ transform: "rotate(-3deg)" }}
@@ -1443,30 +1429,6 @@ function HeroSection({
               marginTop: 20,
             }}
           >
-            {/* Stamp top-right of title card */}
-            <Stamp
-              color="#E4BBB6"
-              rotate={8}
-              className="absolute stamp-reveal in-view"
-              style={
-                {
-                  top: -18,
-                  right: -20,
-                  "--stamp-rotate": "8deg",
-                } as CSSProperties
-              }
-            >
-              <span
-                className="font-serif text-xs font-bold text-center"
-                style={{ color: "#D6A5A0", lineHeight: 1.1 }}
-              >
-                08
-                <br />
-                <span style={{ fontSize: 10 }}>SET</span>
-                <br />
-                26
-              </span>
-            </Stamp>
             <div
               className="hero-book-title"
               aria-label="Nosso Livro de Aventuras"
@@ -1491,13 +1453,7 @@ function HeroSection({
               className="font-script mt-3"
               style={{ fontSize: 16, color: "#9B9086" }}
             >
-              E assim começa a nossa maior aventura.
-            </p>
-            <p
-              className="font-sans mt-2"
-              style={{ fontSize: 12, color: "#A09080", letterSpacing: "0.1em" }}
-            >
-              {siteConfig.date.toUpperCase()}
+              Desde 2017 e contando…
             </p>
             {/* Small flowers bottom of title */}
             <SmallFlower
@@ -1814,11 +1770,7 @@ function StorySection() {
 
 // ─── Adventures section ───────────────────────────────────────────────────────
 
-function AdventuresSection({
-  onPhotoClick,
-}: {
-  onPhotoClick: (photoId: string) => void
-}) {
+function AdventuresSection() {
   const memos = [
     {
       label: "Divisa Chile\ne Argentina",
@@ -1969,12 +1921,7 @@ function AdventuresSection({
               key={m.src}
               style={{ "--reveal-rotate": `${m.rotate}deg` } as CSSProperties}
             >
-              <button
-                type="button"
-                className="adventure-photo-trigger"
-                onClick={() => onPhotoClick(m.src)}
-                aria-label={`Ver foto da aventura: ${m.label.replace("\n", " ")}`}
-              >
+              <div className="adventure-photo-trigger" style={{ cursor: "default" }}>
                 <Polaroid
                   label={m.label}
                   photoLabel={m.src.split("/").pop() ?? ""}
@@ -1984,7 +1931,7 @@ function AdventuresSection({
                   rotate={m.rotate}
                   photoSize={160}
                 />
-              </button>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -2229,6 +2176,21 @@ function PlansSection() {
 // ─── Wedding section ──────────────────────────────────────────────────────────
 
 function WeddingSection() {
+  const albumDialogRef = useRef<HTMLDialogElement>(null)
+  const [albumOpen, setAlbumOpen] = useState(false)
+
+  useEffect(() => {
+    if (!albumOpen) return
+    const dialog = albumDialogRef.current
+    const previousOverflow = document.body.style.overflow
+    dialog?.showModal()
+    document.body.style.overflow = "hidden"
+    return () => {
+      dialog?.close()
+      document.body.style.overflow = previousOverflow
+    }
+  }, [albumOpen])
+
   return (
     <section id="casamento" className="relative py-16">
       <div className="mx-auto px-4" style={{ maxWidth: 860 }}>
@@ -2237,7 +2199,7 @@ function WeddingSection() {
             className="font-serif uppercase tracking-widest"
             style={{ fontSize: 11, color: "#9B9086", letterSpacing: "0.25em" }}
           >
-            nosso próximo capítulo
+            um capítulo para guardar
           </p>
           <h2
             className="font-serif mt-1"
@@ -2290,7 +2252,7 @@ function WeddingSection() {
             >
               {/* Stamp overlay */}
               <Postmark
-                text="EU VOU!"
+                text="SIM!"
                 topText=""
                 bottomText=""
                 className="absolute wedding-rsvp-stamp stamp-reveal in-view"
@@ -2330,7 +2292,7 @@ function WeddingSection() {
                   letterSpacing: "0.2em",
                 }}
               >
-                save the date
+                lembranças do dia
               </p>
               <h3
                 className="font-script"
@@ -2349,69 +2311,62 @@ function WeddingSection() {
                 style={{ height: 1, background: "#D4C9A8", margin: "14px 0" }}
               />
 
-              <div className="flex gap-6 flex-wrap">
-                <div>
-                  <p
-                    className="font-sans uppercase tracking-widest"
-                    style={{ fontSize: 9, color: "#9B9086" }}
-                  >
-                    horário
-                  </p>
-                  <p
-                    className="font-serif"
-                    style={{ fontSize: 16, color: "#433D37" }}
-                  >
-                    {siteConfig.time}
-                  </p>
-                </div>
-                <div>
-                  <p
-                    className="font-sans uppercase tracking-widest"
-                    style={{ fontSize: 9, color: "#9B9086" }}
-                  >
-                    local
-                  </p>
-                  <p
-                    className="font-serif"
-                    style={{ fontSize: 15, color: "#433D37" }}
-                  >
-                    {siteConfig.location.name}
-                  </p>
-                  {siteConfig.location.address && (
-                    <p
-                      className="font-sans"
-                      style={{ fontSize: 12, color: "#9B9086" }}
-                    >
-                      {siteConfig.location.address}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div
-                style={{ height: 1, background: "#D4C9A8", margin: "14px 0" }}
-              />
-
-              <a
-                href={siteConfig.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="photo-hover-lift inline-flex items-center gap-2 px-5 py-2 font-sans"
-                style={{
-                  background: "#B9CED8",
-                  color: "#433D37",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  textDecoration: "none",
-                  border: "1px solid rgba(0,0,0,0.08)",
-                  boxShadow: "1px 2px 6px rgba(0,0,0,0.1)",
-                }}
+              <p
+                className="font-serif mb-5"
+                style={{ maxWidth: "60%", fontSize: 15, lineHeight: 1.8, color: "#716052" }}
               >
-                <span className="wedding-map-button-icon" aria-hidden="true">
-                  <NavIcon name="map" />
-                </span>{" "}
-                Como chegar
-              </a>
+                Entre sorrisos, choros e abraços, guardamos um dos capítulos mais
+                bonitos da nossa história. Um dia para reviver nas fotos e levar
+                para sempre no coração.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setAlbumOpen(true)}
+                  aria-haspopup="dialog"
+                  className="photo-hover-lift inline-flex items-center gap-2 px-5 py-2 font-sans"
+                  style={{
+                    background: "#B9CED8",
+                    color: "#433D37",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    border: "1px solid rgba(0,0,0,0.08)",
+                    boxShadow: "1px 2px 6px rgba(0,0,0,0.1)",
+                  }}
+                >
+                  <span className="wedding-map-button-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <path d="M8 5 9.5 3h5L16 5h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
+                      <circle cx="12" cy="12" r="4" />
+                    </svg>
+                  </span>{" "}
+                  Nosso álbum de fotos
+                </button>
+                <a
+                  href="/ranking"
+                  className="photo-hover-lift inline-flex items-center justify-center gap-2 px-5 py-2 font-sans"
+                  style={{
+                    background: "#E4BBB6",
+                    color: "#433D37",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    border: "1px solid rgba(0,0,0,0.08)",
+                    boxShadow: "1px 2px 6px rgba(0,0,0,0.1)",
+                  }}
+                >
+                  <span className="wedding-map-button-icon shrink-0" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M13 15c0 3.3-2.2 5-5 5s-5-1.7-5-5S6 5 8 5s5 6.7 5 10Z" />
+                      <path d="M13 18c.8 1.3 2.1 2 4 2 2.8 0 4-1.9 4-5s-2.5-10-5-10c-1.3 0-2.6 2-3.5 4.4" />
+                      <path d="m4 12 2 1.5L8 12l2 1.5 2-1.5M4 17h8m3-6 2 1.5 2-1.5m-3 6h4" />
+                    </svg>
+                  </span>
+                  Central dos Easter Eggs
+                </a>
+              </div>
 
               {/* Washi tape at top */}
               <WashiTape
@@ -2443,6 +2398,41 @@ function WeddingSection() {
 
         <OrganicTrail variant="wander" className="mt-7" />
       </div>
+
+      <dialog
+        ref={albumDialogRef}
+        className="wedding-album-dialog p-6 sm:p-10 text-center"
+        aria-labelledby="wedding-album-title"
+        aria-describedby="wedding-album-description"
+        onClose={() => setAlbumOpen(false)}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return
+          const bounds = event.currentTarget.getBoundingClientRect()
+          if (event.clientX < bounds.left || event.clientX > bounds.right ||
+              event.clientY < bounds.top || event.clientY > bounds.bottom) {
+            setAlbumOpen(false)
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center text-2xl cursor-pointer"
+          aria-label="Fechar álbum de fotos"
+          onClick={() => setAlbumOpen(false)}
+        >
+          ×
+        </button>
+        <p className="font-script text-2xl mt-4" style={{ color: "#9B9086" }}>
+          Lembranças do dia 08
+        </p>
+        <h3 id="wedding-album-title" className="font-serif text-3xl mt-2">
+          Nosso álbum de fotos
+        </h3>
+        <div className="my-6 mx-auto h-px w-16" style={{ background: "#D6A5A0" }} />
+        <p id="wedding-album-description" className="font-serif text-lg mb-4">
+          Em breve, as fotos desse dia tão especial.
+        </p>
+      </dialog>
 
       <Gypsophila
         className="absolute pointer-events-none"
@@ -2498,19 +2488,7 @@ function saveManualReservations(reservations: SavedManualReservation[]) {
   }
 }
 
-function GiftCard({
-  gift,
-  reservation,
-  isCancelling,
-  onReserve,
-  onCancel,
-}: {
-  gift: Gift
-  reservation?: SavedManualReservation
-  isCancelling: boolean
-  onReserve: (gift: Gift) => void
-  onCancel: (reservation: SavedManualReservation) => void
-}) {
+function GiftCard({ gift }: { gift: Gift }) {
   const complete = gift.quotaReserved >= gift.quotaTotal
   const remaining = gift.quotaTotal - gift.quotaReserved
   return (
@@ -2613,13 +2591,13 @@ function GiftCard({
         {!complete && (
           <button
             type="button"
-            onClick={() => onReserve(gift)}
-            className="mt-3 photo-hover-lift font-sans text-xs px-3 py-1.5"
+            disabled
+            className="mt-3 font-sans text-xs px-3 py-1.5"
             style={{
               background: "#FAF6EE",
               border: "1px solid rgba(0,0,0,0.12)",
               color: "#433D37",
-              cursor: "pointer",
+              cursor: "default",
               boxShadow: "1px 1px 4px rgba(0,0,0,0.08)",
               fontWeight: 600,
             }}
@@ -2627,26 +2605,7 @@ function GiftCard({
             Comprar
           </button>
         )}
-        {reservation && (
-          <button
-            type="button"
-            disabled={isCancelling}
-            onClick={() => onCancel(reservation)}
-            className="relative z-20 mt-2 font-sans px-2 py-1.5"
-            style={{
-              background: "rgba(253, 250, 245, 0.72)",
-              border: "1px solid rgba(160, 82, 77, 0.28)",
-              color: "#A0524D",
-              cursor: isCancelling ? "wait" : "pointer",
-              fontSize: 10,
-              fontWeight: 600,
-            }}
-          >
-            {isCancelling
-              ? "Cancelando..."
-              : `Cancelar minha reserva (${reservation.quantity})`}
-          </button>
-        )}
+
       </div>
     </Reveal>
   )
@@ -3338,11 +3297,11 @@ function StoreCard({ store }: { store: typeof giftStores[0] }) {
       className="store-card-wrap"
       style={{ "--store-rotate": `${rotate}deg` } as CSSProperties}
     >
-      <a
-        href={store.url}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        disabled
         className="store-card no-underline"
+        style={{ cursor: "default" }}
       >
         <span className="store-card-pin" aria-hidden="true" />
         <span className="store-card-icon">
@@ -3353,7 +3312,7 @@ function StoreCard({ store }: { store: typeof giftStores[0] }) {
         <span className="store-card-cta">
           Ver nossa lista <span aria-hidden="true">→</span>
         </span>
-      </a>
+      </button>
     </Reveal>
   )
 }
@@ -3577,18 +3536,10 @@ function CancelReservationDialog({
 }
 
 function PixCard() {
-  const [copied, setCopied] = useState(false)
-  const [qrCodeUnavailable, setQrCodeUnavailable] = useState(false)
-  const handleCopy = () => {
-    navigator.clipboard.writeText(siteConfig.pix.key).catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2500)
-  }
-
   return (
     <Reveal className="mx-auto" style={{ maxWidth: 690 }}>
       <div
-        className="pix-card relative px-6 py-7"
+        className="pix-card relative px-6 py-7 text-center"
         style={{
           background: "#FDFAF5",
           border: "2px dashed #C4B49A",
@@ -3596,218 +3547,32 @@ function PixCard() {
           transform: "rotate(-1deg)",
         }}
       >
-        <WashiTape
-          color="#E4BBB6"
-          width={80}
-          rotate={-2}
-          className="absolute"
-          style={{
-            top: -10,
-            left: "50%",
-            transform: "translateX(-50%) rotate(-2deg)",
-          }}
-        />
-        <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
-          <div className="pix-qr-frame flex-shrink-0" style={{ width: 150 }}>
-            {!qrCodeUnavailable ? (
-              <img
-                src={siteConfig.pix.qrCodeImage}
-                alt={`QR Code do Pix de ${siteConfig.pix.name}`}
-                width={150}
-                height={150}
-                loading="lazy"
-                onError={() => setQrCodeUnavailable(true)}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  aspectRatio: "1",
-                  objectFit: "contain",
-                  background: "#FFFFFF",
-                  padding: 8,
-                  border: "1px solid #D8CCB9",
-                }}
-              />
-            ) : (
-              <div
-                className="pix-qr-placeholder flex flex-col items-center justify-center"
-                aria-label="Imagem do QR Code ainda não configurada"
-                style={{
-                  width: "100%",
-                  aspectRatio: "1",
-                  background: "#F8F3EA",
-                  border: "1px dashed #C4B49A",
-                  color: "#8C8176",
-                }}
-              >
-                <span aria-hidden="true" style={{ fontSize: 30 }}>
-                  ⌗
-                </span>
-                <span
-                  className="font-serif uppercase"
-                  style={{ fontSize: 9, letterSpacing: "0.16em" }}
-                >
-                  QR Code Pix
-                </span>
-              </div>
-            )}
-            <p
-              className="font-script mt-1 text-center"
-              style={{ fontSize: 12, color: "#9B9086" }}
-            >
-              aponte a câmera ♡
-            </p>
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <p
-              className="font-serif uppercase tracking-widest"
-              style={{ fontSize: 9, color: "#9B9086", letterSpacing: "0.2em" }}
-            >
-              presente em valor livre ♡
-            </p>
-            <h3
-              className="font-script mt-1"
-              style={{ fontSize: 23, color: "#433D37" }}
-            >
-              Quer contribuir com outro valor?
-            </h3>
-            <p
-              className="font-sans mt-2"
-              style={{ fontSize: 12, color: "#716052", lineHeight: 1.55 }}
-            >
-              Caso queira contribuir com algum outro valor, use o QR Code ou
-              copie a chave Pix. Todo carinho será muito bem-vindo!
-            </p>
-            <div
-              className="pix-key-note mt-4 px-3 py-2.5"
-              style={{
-                background: "#F8F3EA",
-                border: "1px solid rgba(196,180,154,0.58)",
-              }}
-            >
-              <span
-                className="font-sans block"
-                style={{
-                  fontSize: 9,
-                  color: "#9B9086",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.12em",
-                }}
-              >
-                Pix para
-              </span>
-              <span
-                className="font-serif block mt-0.5"
-                style={{ fontSize: 14, color: "#433D37" }}
-              >
-                {siteConfig.pix.name}
-              </span>
-            </div>
-            <button
-              onClick={handleCopy}
-              className="photo-hover-lift font-sans mt-3 py-2.5 px-4"
-              style={{
-                background: copied ? "#C4CFB3" : "#E4BBB6",
-                border: "1px solid rgba(0,0,0,0.08)",
-                color: "#433D37",
-                cursor: "pointer",
-                fontWeight: 600,
-                fontSize: 13,
-                transition: "background 0.3s ease",
-                boxShadow: "1px 2px 6px rgba(0,0,0,0.08)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {copied ? "Chave copiada ♡" : "Copiar chave Pix"}
-            </button>
-          </div>
-        </div>
+        <WashiTape color="#E4BBB6" width={80} rotate={-2}
+          className="absolute" style={{ top: -10, left: "50%", transform: "translateX(-50%)" }} />
+        <h3 className="font-script" style={{ fontSize: 23, color: "#433D37" }}>
+          Cada gesto de carinho ficou na nossa história ♡
+        </h3>
+        <p className="font-sans mt-2" style={{ fontSize: 12, color: "#716052" }}>
+          As contribuições por Pix também foram encerradas. Muito obrigada!
+        </p>
+        <button type="button" disabled className="font-sans mt-4 py-2.5 px-4"
+          style={{ background: "#E4BBB6", border: "1px solid rgba(0,0,0,0.08)",
+            color: "#433D37", fontWeight: 600, fontSize: 13, cursor: "default" }}>
+          Copiar chave Pix
+        </button>
       </div>
     </Reveal>
   )
 }
 
-function GiftsSection({
-  onGenerousGift,
-  onBalloonPop,
-}: {
-  onGenerousGift: () => void
-  onBalloonPop: (balloonId: string) => void
-}) {
+function GiftsSection() {
   const [gifts, setGifts] = useState<Gift[]>(defaultGifts)
-  const [giftSort, setGiftSort] = useState<
-    "default" | "alphabetical" | "price-asc" | "price-desc"
-  >("default")
-  const [manualReservations, setManualReservations] = useState<
-    SavedManualReservation[]
-  >(() => loadManualReservations())
-  const [cancellingReservationToken, setCancellingReservationToken] = useState<
-    string | null
-  >(null)
-  const [reservationPendingCancellation, setReservationPendingCancellation] =
-    useState<SavedManualReservation | null>(null)
-  const [cancelDialogError, setCancelDialogError] = useState("")
-  const [quotaNotice, setQuotaNotice] = useState("")
-  const [quotaError, setQuotaError] = useState("")
-  const [activePixSession, setActivePixSession] =
-    useState<ActivePixSession | null>(() => loadActivePixSession())
-  const [selectedGiftId, setSelectedGiftId] = useState<string | null>(
-    () => loadActivePixSession()?.giftId ?? null,
-  )
-  const [celebrationId, setCelebrationId] = useState(0)
-  const [confirmedPixQuotas, setConfirmedPixQuotas] = useState(() => {
-    if (typeof window === "undefined") return 0
-    const storedQuantity = Number(
-      window.localStorage.getItem(CONFIRMED_PIX_QUOTAS_STORAGE_KEY),
-    )
-    return Number.isInteger(storedQuantity) && storedQuantity > 0
-      ? storedQuantity
-      : 0
-  })
-  const selectedGift = gifts.find((gift) => gift.id === selectedGiftId) ?? null
-  const sortedGifts =
-    giftSort === "default"
-      ? gifts
-      : [...gifts].sort((firstGift, secondGift) => {
-          if (giftSort === "alphabetical") {
-            return firstGift.title.localeCompare(secondGift.title, "pt-BR", {
-              sensitivity: "base",
-            })
-          }
-          const priceDifference =
-            giftSort === "price-asc"
-              ? firstGift.quotaValue - secondGift.quotaValue
-              : secondGift.quotaValue - firstGift.quotaValue
-          return (
-            priceDifference ||
-            firstGift.title.localeCompare(secondGift.title, "pt-BR", {
-              sensitivity: "base",
-            })
-          )
-        })
-
-  const closeGiftModal = useCallback(() => {
-    saveActivePixSession(null)
-    setActivePixSession(null)
-    setSelectedGiftId(null)
-  }, [])
-  const clearCelebration = useCallback(() => setCelebrationId(0), [])
 
   useEffect(() => {
     let active = true
-    void giftService
-      .getAll()
-      .then((freshGifts) => {
-        if (active) setGifts(freshGifts)
-      })
-      .catch((error) => {
-        if (active)
-          setQuotaError(
-            error instanceof Error
-              ? error.message
-              : "Não foi possível atualizar as cotas.",
-          )
-      })
+    void giftService.getAll().then((freshGifts) => {
+      if (active) setGifts(freshGifts)
+    }).catch(() => {})
     const unsubscribe = giftService.subscribe((freshGifts) => {
       if (active) setGifts(freshGifts)
     })
@@ -3816,133 +3581,6 @@ function GiftsSection({
       unsubscribe()
     }
   }, [])
-
-  useEffect(() => {
-    const manualQuotaTotal = manualReservations.reduce(
-      (total, reservation) => total + reservation.quantity,
-      0,
-    )
-    if (manualQuotaTotal + confirmedPixQuotas >= 3) onGenerousGift()
-  }, [confirmedPixQuotas, manualReservations, onGenerousGift])
-
-  const handleReserve = useCallback(
-    async (quantity: number, guestName: string) => {
-      if (!selectedGift) return
-      const result = await giftService.reserve(
-        selectedGift.id,
-        quantity,
-        guestName,
-      )
-      const reservation: SavedManualReservation = {
-        publicToken: result.publicToken,
-        giftId: selectedGift.id,
-        giftTitle: selectedGift.title,
-        guestName,
-        quantity,
-      }
-      setManualReservations((current) => {
-        const updated = [...current, reservation]
-        saveManualReservations(updated)
-        return updated
-      })
-      setGifts(result.gifts)
-      setQuotaNotice("")
-      setQuotaError("")
-      setCelebrationId((current) => current + 1)
-      setSelectedGiftId(null)
-    },
-    [selectedGift],
-  )
-
-  const handleCancelReservation = useCallback(async () => {
-    const reservation = reservationPendingCancellation
-    if (!reservation) return
-    setCancellingReservationToken(reservation.publicToken)
-    setQuotaError("")
-    setCancelDialogError("")
-    try {
-      const freshGifts = await giftService.cancelReservation(
-        reservation.publicToken,
-      )
-      setGifts(freshGifts)
-      setManualReservations((current) => {
-        const updated = current.filter(
-          (item) => item.publicToken !== reservation.publicToken,
-        )
-        saveManualReservations(updated)
-        return updated
-      })
-      setQuotaNotice("")
-      setReservationPendingCancellation(null)
-    } catch (error) {
-      setCancelDialogError(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível cancelar a reserva.",
-      )
-    } finally {
-      setCancellingReservationToken(null)
-    }
-  }, [reservationPendingCancellation])
-
-  const closeCancelDialog = useCallback(() => {
-    if (cancellingReservationToken) return
-    setReservationPendingCancellation(null)
-    setCancelDialogError("")
-  }, [cancellingReservationToken])
-
-  const handleCreatePix = useCallback(
-    async (quantity: number, guestName: string) => {
-      if (!selectedGift)
-        throw new Error("Escolha novamente o presente para gerar o Pix.")
-      const checkout = await giftService.createPix(
-        selectedGift.id,
-        quantity,
-        guestName,
-      )
-      const session = { giftId: selectedGift.id, guestName, quantity, checkout }
-      saveActivePixSession(session)
-      setActivePixSession(session)
-      return checkout
-    },
-    [selectedGift],
-  )
-
-  const handlePixPaid = useCallback(
-    (quantity: number, guestName: string) => {
-      if (!selectedGift) return
-      if (!activePixSession?.achievementCounted) {
-        setConfirmedPixQuotas((current) => {
-          const updated = current + quantity
-          window.localStorage.setItem(
-            CONFIRMED_PIX_QUOTAS_STORAGE_KEY,
-            String(updated),
-          )
-          return updated
-        })
-        if (activePixSession) {
-          const countedSession = {
-            ...activePixSession,
-            achievementCounted: true,
-          }
-          saveActivePixSession(countedSession)
-          setActivePixSession(countedSession)
-        }
-      }
-      setQuotaNotice(
-        `${guestName}, seu Pix referente a ${quantity} ${
-          quantity === 1 ? "cota foi confirmado" : "cotas foi confirmado"
-        } em “${selectedGift.title}” ♡`,
-      )
-      setQuotaError("")
-      setCelebrationId((current) => current + 1)
-      void giftService
-        .getAll()
-        .then(setGifts)
-        .catch(() => {})
-    },
-    [activePixSession, selectedGift],
-  )
 
   return (
     <section id="presentes" className="relative py-16">
@@ -3977,14 +3615,14 @@ function GiftsSection({
               className="font-sans mt-3"
               style={{ fontSize: 13, color: "#9B9086" }}
             >
-              Ter vocês ao nosso lado já é o nosso maior presente.
+              Declaro encerrada a temporada de presentes ao casal!
               <br />
-              Mas, para quem quiser nos presentear com algo especial, deixamos
-              algumas ideias por aqui ♡
+              Muito obrigada a todos que contribuíram de alguma forma.
+              Cada gesto de carinho fez parte da nossa história ♡
             </p>
           </Reveal>
 
-          {/* Store links */}
+          {/* Store lists kept as a keepsake */}
           <section id="lojas">
             <Reveal className="text-center mb-8">
               <p
@@ -4021,82 +3659,20 @@ function GiftsSection({
 
           <OrganicTrail variant="curl" className="mb-9" />
 
-          {/* Gift quotas connected to Pix */}
+          {/* Closed gift registry */}
           <div className="gift-list-toolbar mb-7">
             <h3
               className="font-script text-center"
               style={{ fontSize: 22, color: "#716052" }}
             >
-              Ou... contribua com alguma causa
+              Os presentes que fizeram parte desse capítulo
             </h3>
-            <div className="gift-sort-wrap">
-              <label className="sr-only" htmlFor="gift-sort">
-                Ordenar presentes
-              </label>
-              <div className="gift-sort-field">
-                <select
-                  id="gift-sort"
-                  className="gift-sort-select font-sans"
-                  value={giftSort}
-                  onChange={(event) =>
-                    setGiftSort(
-                      event.target.value as
-                        | "default"
-                        | "alphabetical"
-                        | "price-asc"
-                        | "price-desc",
-                    )
-                  }
-                >
-                  <option value="default">Ordem da lista</option>
-                  <option value="alphabetical">Ordem alfabética</option>
-                  <option value="price-asc">Menor preço</option>
-                  <option value="price-desc">Maior preço</option>
-                </select>
-                <span className="gift-sort-chevron" aria-hidden="true">
-                  ⌄
-                </span>
-              </div>
-            </div>
           </div>
           <div className="flex flex-wrap gap-5 justify-center mb-10">
-            {sortedGifts.map((g) => (
-              <GiftCard
-                key={g.id}
-                gift={g}
-                reservation={manualReservations.find(
-                  (reservation) => reservation.giftId === g.id,
-                )}
-                isCancelling={manualReservations.some(
-                  (reservation) =>
-                    reservation.giftId === g.id &&
-                    reservation.publicToken === cancellingReservationToken,
-                )}
-                onReserve={(gift) => setSelectedGiftId(gift.id)}
-                onCancel={(reservation) => {
-                  setCancelDialogError("")
-                  setReservationPendingCancellation(reservation)
-                }}
-              />
+            {gifts.map((gift) => (
+              <GiftCard key={gift.id} gift={gift} />
             ))}
           </div>
-
-          {quotaError && (
-            <p
-              role="alert"
-              className="font-sans mx-auto mb-8 text-center"
-              style={{ maxWidth: 650, fontSize: 12, color: "#A0524D" }}
-            >
-              {quotaError}
-            </p>
-          )}
-
-          {(manualReservations.length > 0 || quotaNotice) && (
-            <QuotaConfirmation
-              reservations={manualReservations}
-              pixNotice={quotaNotice}
-            />
-          )}
 
           <div id="pix" className="mb-14 scroll-mt-6">
             <PixCard />
@@ -4119,35 +3695,6 @@ function GiftsSection({
         className="absolute pointer-events-none"
         style={{ left: "4%", top: 60, width: 30, opacity: 0.35 }}
       />
-      {selectedGift && (
-        <GiftReservationModal
-          gift={selectedGift}
-          initialPixSession={activePixSession}
-          onClose={closeGiftModal}
-          onReserve={handleReserve}
-          onCreatePix={handleCreatePix}
-          onPaid={handlePixPaid}
-        />
-      )}
-      {reservationPendingCancellation && (
-        <CancelReservationDialog
-          reservation={reservationPendingCancellation}
-          isCancelling={
-            cancellingReservationToken ===
-            reservationPendingCancellation.publicToken
-          }
-          error={cancelDialogError}
-          onClose={closeCancelDialog}
-          onConfirm={() => void handleCancelReservation()}
-        />
-      )}
-      {celebrationId > 0 && (
-        <BalloonCelebration
-          key={celebrationId}
-          onComplete={clearCelebration}
-          onBalloonPop={onBalloonPop}
-        />
-      )}
     </section>
   )
 }
@@ -4228,303 +3775,14 @@ function ClosingSection() {
   )
 }
 
-// ─── Easter eggs ─────────────────────────────────────────────────────────────
-
-const EASTER_EGG_STORAGE_KEY = "wedding-easter-eggs-found"
-const ACTIVE_TIME_STORAGE_KEY = "wedding-active-seconds"
-const THEME_TOGGLE_STORAGE_KEY = "wedding-theme-toggle-count"
-const ADVENTURE_PHOTOS_STORAGE_KEY = "wedding-adventure-photos-clicked"
-const BALLOONS_STORAGE_KEY = "wedding-balloons-popped"
-const GENEROUS_FRIEND_STORAGE_KEY = "wedding-generous-friend-unlocked"
-
-const easterEggs = [
-  {
-    id: "contemplative",
-    title: "Visitante Contemplativo",
-    icon: "⏳",
-    accent: "#D6A5A0",
-    tape: "#E4BBB6",
-    message:
-      "Cinco minutos?! Você parou mesmo para apreciar o trabalho da noiva dev. Isso merece uma recompensa! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
-  },
-  {
-    id: "theme-tester",
-    title: "Fiscal de Tema",
-    icon: "◐",
-    accent: "#91A9B2",
-    tape: "#B9CED8",
-    message:
-      "A noiva dev preparou dois temas e você fez questão de testar os dois. Várias vezes. Sua dedicação aos testes de qualidade será recompensada! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo adocicado.",
-  },
-  {
-    id: "twilight",
-    title: "Criatura do Crepúsculo",
-    icon: "☾",
-    accent: "#8F869F",
-    tape: "#B8AEC7",
-    message:
-      "O que você está fazendo acordado a essa hora? Enquanto quase todo mundo dormia, você encontrou um segredo escondido na madrugada. Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
-  },
-  {
-    id: "desktop",
-    title: "Convidado de Tela Grande",
-    icon: "⌨",
-    accent: "#91A9B2",
-    tape: "#B9CED8",
-    message:
-      "Olha só, alguém veio apreciar o site em toda a sua glória e em tela grande! A noiva dev agradece. Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo adocicado.",
-  },
-  {
-    id: "fast-deploy",
-    title: "Mais Rápido que o Deploy",
-    icon: "⚡",
-    accent: "#C99B52",
-    tape: "#E9D69B",
-    message:
-      "Eita, mas peraí… você é bem pontual, hein? Abriu o site nos primeiros dez minutos — mais rápido que muito deploy por aí! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
-  },
-  {
-    id: "adventures",
-    title: "Fiscal das Aventuras",
-    icon: "⌁",
-    accent: "#8E9A7B",
-    tape: "#C4CFB3",
-    message:
-      "Você não veio só pelo convite: abriu as fotos e foi investigar nossas aventuras. A curiosidade será devidamente recompensada! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar uma foto Polaroid com quem você quiser.",
-  },
-  {
-    id: "balloons",
-    title: "Inimigo dos Balões",
-    icon: "🎈",
-    accent: "#D69A93",
-    tape: "#E4BBB6",
-    message:
-      "Você viu uma decoração bonitinha. Seu cérebro viu três alvos. Parabéns: sua vontade de destruir balões será recompensada! Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
-  },
-  {
-    id: "listener",
-    title: "Ouvinte de Carteirinha",
-    icon: "♫",
-    accent: "#C99B52",
-    tape: "#E9D69B",
-    message:
-      "Você ouviu a música inteira, sem pausar e sem pular! Definitivamente entrou no clima da festa. Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo.",
-  },
-] as const
-
-const generousFriendAchievement = {
-  id: "generous-friend",
-  title: "Amigo(a) Rico(a)",
-  icon: "💸",
-  accent: "#C99B52",
-  tape: "#E9D69B",
-  message:
-    "Três cotas ou mais?! Temos uma pessoa de posses entre os convidados! Você foi oficialmente promovido(a) a Amigo(a) Rico(a). Tire um print desta tela e mostre aos noivos no dia 08 para ganhar um mimo adocicado.",
-} as const
-
-type EasterEggId = (typeof easterEggs)[number]["id"]
-type EasterEgg = (typeof easterEggs)[number]
-type RewardContent = EasterEgg | typeof generousFriendAchievement
-type RewardCodeState =
-  | ({ status: "ready" } & Pick<
-      RewardRegistration,
-      "visitorCode" | "rewardCode"
-    >)
-  | { status: "loading" | "error" }
-const easterEggIds: ReadonlySet<string> = new Set(
-  easterEggs.map((easterEgg) => easterEgg.id),
-)
-
-function readStoredStringSet(key: string) {
-  if (typeof window === "undefined") return new Set<string>()
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(key) ?? "[]")
-    return new Set<string>(Array.isArray(stored) ? stored : [])
-  } catch {
-    return new Set<string>()
-  }
-}
-
-function RewardModal({
-  reward,
-  isEasterEgg,
-  codeState,
-  onRetryCode,
-  onClose,
-}: {
-  reward: RewardContent
-  isEasterEgg: boolean
-  codeState?: RewardCodeState
-  onRetryCode: () => void
-  onClose: () => void
-}) {
-  const overlayRef = useRef<HTMLDivElement>(null)
-  const actionButtonRef = useRef<HTMLButtonElement>(null)
-  const easterEggIndex = easterEggs.findIndex(
-    (item) => item.id === reward.id,
-  )
-
-  useEffect(() => {
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
-    actionButtonRef.current?.focus()
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
-      if (event.key === "Tab") {
-        const focusable = Array.from(
-          overlayRef.current?.querySelectorAll<HTMLButtonElement>("button") ??
-            [],
-        ).filter((element) => !element.disabled)
-        const first = focusable[0]
-        const last = focusable.at(-1)
-
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault()
-          last?.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault()
-          first?.focus()
-        }
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown)
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown)
-      previouslyFocused?.focus()
-    }
-  }, [onClose])
-
-  return (
-    <div
-      ref={overlayRef}
-      className="easter-egg-preview-overlay fixed inset-0 z-[220] flex items-center justify-center"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reward-modal-title"
-        aria-describedby="reward-modal-message"
-        className="easter-egg-preview-card gift-modal"
-        style={
-          {
-            "--easter-accent": reward.accent,
-            "--easter-tape": reward.tape,
-          } as CSSProperties
-        }
-      >
-        <span className="easter-egg-preview-tape" aria-hidden="true" />
-        <button
-          type="button"
-          className="easter-egg-preview-close"
-          onClick={onClose}
-          aria-label="Fechar conquista"
-        >
-          ×
-        </button>
-
-        <span className="easter-egg-preview-kicker font-sans">
-          {isEasterEgg ? "easter egg encontrado" : "conquista desbloqueada"}
-        </span>
-        <div className="easter-egg-preview-icon" aria-hidden="true">
-          {reward.icon}
-        </div>
-        <p className="easter-egg-preview-reveal font-script">
-          {isEasterEgg
-            ? "Tcharam! Você encontrou um easter egg!"
-            : "Tcharam! A generosidade foi detectada!"}
-        </p>
-        <h2
-          id="reward-modal-title"
-          className="easter-egg-preview-title font-serif"
-        >
-          {reward.title}
-        </h2>
-        <span className="easter-egg-preview-divider" aria-hidden="true">
-          ♡
-        </span>
-        <p
-          id="reward-modal-message"
-          className="easter-egg-preview-message font-sans"
-        >
-          {reward.message}
-        </p>
-        <div
-          className={`easter-egg-reward-code font-sans is-${codeState?.status ?? "loading"}`}
-          aria-live="polite"
-        >
-          {codeState?.status === "ready" ? (
-            <>
-              <span>Código do mimo</span>
-              <strong>{codeState.rewardCode}</strong>
-              <small>Código do visitante: {codeState.visitorCode}</small>
-            </>
-          ) : codeState?.status === "error" ? (
-            <span>
-              Não conseguimos gerar seu código. Tente novamente sem fechar esta
-              tela.
-            </span>
-          ) : (
-            <span>Preparando seu código secreto…</span>
-          )}
-        </div>
-        <button
-          ref={actionButtonRef}
-          type="button"
-          className="easter-egg-modal-action font-script"
-          aria-disabled={!codeState || codeState.status === "loading"}
-          onClick={() => {
-            if (!codeState || codeState.status === "loading") return
-            if (codeState.status === "error") {
-              onRetryCode()
-              return
-            }
-            onClose()
-          }}
-        >
-          {!codeState || codeState.status === "loading"
-            ? "Gerando meu código…"
-            : codeState.status === "error"
-              ? "Tentar gerar meu código"
-              : "Já tirei meu print ♡"}
-        </button>
-        {isEasterEgg && (
-          <div className="easter-egg-modal-dots" aria-hidden="true">
-            {easterEggs.map((item, index) => (
-              <span
-                key={item.id}
-                className={index === easterEggIndex ? "is-active" : ""}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
 // ─── Audio control ────────────────────────────────────────────────────────────
 
 type ColorTheme = "light" | "dark"
 
-function AudioControl({
-  theme,
-  onSongComplete,
-}: {
-  theme: ColorTheme
-  onSongComplete: () => void
-}) {
+function AudioControl({ theme }: { theme: ColorTheme }) {
   const [playing, setPlaying] = useState(false)
   const [audioError, setAudioError] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const uninterruptedStartRef = useRef(0)
   const audioFile =
     theme === "dark" ? siteConfig.audio.darkFile : siteConfig.audio.file
   const audioTitle =
@@ -4614,7 +3872,6 @@ function AudioControl({
         preload="auto"
         autoPlay
         onPlay={() => {
-          uninterruptedStartRef.current = audioRef.current?.currentTime ?? 0
           setPlaying(true)
           setAudioError(false)
         }}
@@ -4622,9 +3879,7 @@ function AudioControl({
         onEnded={() => {
           const audio = audioRef.current
           if (!audio) return
-          if (uninterruptedStartRef.current <= 0.5) onSongComplete()
           audio.currentTime = 0
-          uninterruptedStartRef.current = 0
           audio.play().catch(() => setAudioError(true))
         }}
         onError={() => setAudioError(true)}
@@ -4746,38 +4001,6 @@ function ThemeControl({
 // ─── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const [easterEggQueue, setEasterEggQueue] = useState<EasterEggId[]>([])
-  const [rewardCodes, setRewardCodes] = useState<
-    Partial<Record<TrackedRewardId, RewardCodeState>>
-  >(() => {
-    const storedEntries = trackedRewardIds.flatMap((rewardId) => {
-      const stored = rewardTrackingService.getStored(rewardId)
-      return stored
-        ? ([[rewardId, { status: "ready", ...stored }]] as const)
-        : []
-    })
-    return Object.fromEntries(storedEntries)
-  })
-  const [generousFriendUnlocked, setGenerousFriendUnlocked] = useState(false)
-  const [generousFriendDismissed, setGenerousFriendDismissed] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.localStorage.getItem(GENEROUS_FRIEND_STORAGE_KEY) === "true",
-  )
-  const pendingEasterEggsRef = useRef<Set<EasterEggId>>(new Set())
-  const pendingRewardRequestsRef = useRef<Set<TrackedRewardId>>(new Set())
-  const [foundEasterEggs] = useState<Set<EasterEggId>>(() => {
-    const storedIds = readStoredStringSet(EASTER_EGG_STORAGE_KEY)
-    return new Set(
-      [...storedIds].filter((id): id is EasterEggId => easterEggIds.has(id)),
-    )
-  })
-  const [clickedAdventurePhotos] = useState(() =>
-    readStoredStringSet(ADVENTURE_PHOTOS_STORAGE_KEY),
-  )
-  const [poppedBalloons] = useState(() =>
-    readStoredStringSet(BALLOONS_STORAGE_KEY),
-  )
   const [theme, setTheme] = useState<ColorTheme>(() => {
     if (typeof window === "undefined") return "light"
     const savedTheme = window.localStorage.getItem("wedding-color-theme")
@@ -4785,197 +4008,11 @@ export default function App() {
     return "light"
   })
 
-  const trackReward = useCallback((rewardId: TrackedRewardId) => {
-    if (pendingRewardRequestsRef.current.has(rewardId)) return
-
-    const stored = rewardTrackingService.getStored(rewardId)
-    setRewardCodes((current) => ({
-      ...current,
-      [rewardId]: stored
-        ? { status: "ready", ...stored }
-        : { status: "loading" },
-    }))
-    pendingRewardRequestsRef.current.add(rewardId)
-
-    void rewardTrackingService
-      .register(rewardId)
-      .then((registration) => {
-        setRewardCodes((current) => ({
-          ...current,
-          [rewardId]: { status: "ready", ...registration },
-        }))
-      })
-      .catch(() => {
-        setRewardCodes((current) => {
-          if (current[rewardId]?.status === "ready") return current
-          return { ...current, [rewardId]: { status: "error" } }
-        })
-      })
-      .finally(() => {
-        pendingRewardRequestsRef.current.delete(rewardId)
-      })
-  }, [])
-
-  const unlockEasterEgg = useCallback(
-    (easterEggId: EasterEggId) => {
-      if (
-        foundEasterEggs.has(easterEggId) ||
-        pendingEasterEggsRef.current.has(easterEggId)
-      ) {
-        return
-      }
-      trackReward(easterEggId)
-      pendingEasterEggsRef.current.add(easterEggId)
-      setEasterEggQueue((current) =>
-        current.includes(easterEggId)
-          ? current
-          : [...current, easterEggId],
-      )
-    },
-    [foundEasterEggs, trackReward],
-  )
-
-  const handleThemeChange = useCallback(
-    (nextTheme: ColorTheme) => {
-      setTheme(nextTheme)
-      const storedCount = Number(
-        window.localStorage.getItem(THEME_TOGGLE_STORAGE_KEY),
-      )
-      const nextCount = (Number.isFinite(storedCount) ? storedCount : 0) + 1
-      window.localStorage.setItem(
-        THEME_TOGGLE_STORAGE_KEY,
-        String(nextCount),
-      )
-      if (nextCount >= 6) unlockEasterEgg("theme-tester")
-    },
-    [unlockEasterEgg],
-  )
-
-  const handleAdventurePhotoClick = useCallback(
-    (photoId: string) => {
-      clickedAdventurePhotos.add(photoId)
-      window.localStorage.setItem(
-        ADVENTURE_PHOTOS_STORAGE_KEY,
-        JSON.stringify([...clickedAdventurePhotos]),
-      )
-      if (clickedAdventurePhotos.size >= 4) unlockEasterEgg("adventures")
-    },
-    [clickedAdventurePhotos, unlockEasterEgg],
-  )
-
-  const handleBalloonPop = useCallback(
-    (balloonId: string) => {
-      poppedBalloons.add(balloonId)
-      window.localStorage.setItem(
-        BALLOONS_STORAGE_KEY,
-        JSON.stringify([...poppedBalloons]),
-      )
-      if (poppedBalloons.size >= 3) unlockEasterEgg("balloons")
-    },
-    [poppedBalloons, unlockEasterEgg],
-  )
-
-  const unlockGenerousFriend = useCallback(() => {
-    if (!generousFriendDismissed) {
-      trackReward("generous-friend")
-      setGenerousFriendUnlocked(true)
-    }
-  }, [generousFriendDismissed, trackReward])
-
-  const dismissGenerousFriend = useCallback(() => {
-    setGenerousFriendUnlocked(false)
-    setGenerousFriendDismissed(true)
-    window.localStorage.setItem(GENEROUS_FRIEND_STORAGE_KEY, "true")
-  }, [])
-
-  const dismissCurrentEasterEgg = useCallback(() => {
-    const dismissedEasterEgg = easterEggQueue[0]
-    if (dismissedEasterEgg) {
-      pendingEasterEggsRef.current.delete(dismissedEasterEgg)
-      foundEasterEggs.add(dismissedEasterEgg)
-      window.localStorage.setItem(
-        EASTER_EGG_STORAGE_KEY,
-        JSON.stringify([...foundEasterEggs]),
-      )
-    }
-    setEasterEggQueue((current) => current.slice(1))
-  }, [easterEggQueue, foundEasterEggs])
-
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
     window.localStorage.setItem("wedding-color-theme", theme)
   }, [theme])
-
-  useEffect(() => {
-    foundEasterEggs.forEach((easterEggId) => trackReward(easterEggId))
-    if (generousFriendDismissed) trackReward("generous-friend")
-  }, [foundEasterEggs, generousFriendDismissed, trackReward])
-
-  useEffect(() => {
-    const openedAt = Date.now()
-    const firstTenMinutesStart = Date.parse("2026-09-01T15:00:00Z")
-    const firstTenMinutesEnd = Date.parse("2026-09-01T15:11:00Z")
-
-    if (
-      openedAt >= firstTenMinutesStart &&
-      openedAt < firstTenMinutesEnd
-    ) {
-      unlockEasterEgg("fast-deploy")
-    }
-
-    const brazilHour = Number(
-      new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/Fortaleza",
-        hour: "2-digit",
-        hourCycle: "h23",
-      })
-        .formatToParts(new Date(openedAt))
-        .find((part) => part.type === "hour")?.value,
-    )
-    if (brazilHour >= 0 && brazilHour < 6) unlockEasterEgg("twilight")
-
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      unlockEasterEgg("desktop")
-    }
-
-    const storedThemeToggleCount = Number(
-      window.localStorage.getItem(THEME_TOGGLE_STORAGE_KEY),
-    )
-    if (storedThemeToggleCount >= 6) unlockEasterEgg("theme-tester")
-    if (clickedAdventurePhotos.size >= 4) unlockEasterEgg("adventures")
-    if (poppedBalloons.size >= 3) unlockEasterEgg("balloons")
-  }, [clickedAdventurePhotos, poppedBalloons, unlockEasterEgg])
-
-  useEffect(() => {
-    let activeSeconds = Math.max(
-      0,
-      Number(window.localStorage.getItem(ACTIVE_TIME_STORAGE_KEY)) || 0,
-    )
-    if (activeSeconds >= 300) {
-      unlockEasterEgg("contemplative")
-      return
-    }
-
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState !== "visible" || !document.hasFocus()) return
-      activeSeconds += 1
-      window.localStorage.setItem(
-        ACTIVE_TIME_STORAGE_KEY,
-        String(activeSeconds),
-      )
-      if (activeSeconds >= 300) {
-        window.clearInterval(intervalId)
-        unlockEasterEgg("contemplative")
-      }
-    }, 1000)
-
-    return () => window.clearInterval(intervalId)
-  }, [unlockEasterEgg])
-
-  const activeEasterEgg = easterEggs.find(
-    (easterEgg) => easterEgg.id === easterEggQueue[0],
-  )
 
   return (
     <div
@@ -4987,14 +4024,11 @@ export default function App() {
         className="app-channel mx-auto"
         style={{ maxWidth: 980, position: "relative" }}
       >
-        <HeroSection onBalloonPop={handleBalloonPop} />
-        <WeddingSection />
+        <HeroSection />
         <StorySection />
-        <AdventuresSection onPhotoClick={handleAdventurePhotoClick} />
-        <GiftsSection
-          onGenerousGift={unlockGenerousFriend}
-          onBalloonPop={handleBalloonPop}
-        />
+        <AdventuresSection />
+        <WeddingSection />
+        <GiftsSection />
         <PlansSection />
         <ClosingSection />
 
@@ -5015,31 +4049,10 @@ export default function App() {
         </footer>
       </div>
 
-      <AudioControl
-        theme={theme}
-        onSongComplete={() => unlockEasterEgg("listener")}
-      />
-      <ThemeControl theme={theme} onThemeChange={handleThemeChange} />
+      <AudioControl theme={theme} />
+      <ThemeControl theme={theme} onThemeChange={setTheme} />
       <BackToTop />
-      {activeEasterEgg && (
-        <RewardModal
-          key={activeEasterEgg.id}
-          reward={activeEasterEgg}
-          isEasterEgg
-          codeState={rewardCodes[activeEasterEgg.id]}
-          onRetryCode={() => trackReward(activeEasterEgg.id)}
-          onClose={dismissCurrentEasterEgg}
-        />
-      )}
-      {!activeEasterEgg && generousFriendUnlocked && (
-        <RewardModal
-          reward={generousFriendAchievement}
-          isEasterEgg={false}
-          codeState={rewardCodes[generousFriendAchievement.id]}
-          onRetryCode={() => trackReward(generousFriendAchievement.id)}
-          onClose={dismissGenerousFriend}
-        />
-      )}
+
     </div>
   )
 }

@@ -34,7 +34,7 @@ export default function BalloonCelebration({
   onBalloonPop,
 }: {
   onComplete: () => void
-  onBalloonPop: (balloonId: string) => void
+  onBalloonPop?: (balloonId: string) => void
 }) {
   const [poppedBalloons, setPoppedBalloons] = useState<Set<number>>(
     () => new Set(),
@@ -51,7 +51,7 @@ export default function BalloonCelebration({
   const popBalloon = (index: number) => {
     if (poppedBalloons.has(index)) return
     setPoppedBalloons((current) => new Set(current).add(index))
-    onBalloonPop(
+    onBalloonPop?.(
       `celebration-${celebrationInstanceRef.current}-${String(index)}`,
     )
   }

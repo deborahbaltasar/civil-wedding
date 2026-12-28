@@ -1,25 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import RewardModal from "./components/RewardModal"
+import { easterEggs } from "./data/easterEggs"
+import type { EasterEgg } from "./data/easterEggs"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { CSSProperties } from "react"
 import BalloonCelebration from "./components/BalloonCelebration"
 import { easterEggRankingService } from "./data/easterEggRanking"
 import type { EasterEggRankingEntry } from "./data/easterEggRanking"
 
 const podiumOrder = [2, 1, 3] as const
-
-const easterEggPins = [
-  {
-    title: "Visitante Contemplativo",
-    icon: "⏳",
-    accent: "#D6A5A0",
-  },
-  { title: "Fiscal de Tema", icon: "◐", accent: "#91A9B2" },
-  { title: "Criatura do Crepúsculo", icon: "☾", accent: "#8F869F" },
-  { title: "Convidado de Tela Grande", icon: "⌨", accent: "#91A9B2" },
-  { title: "Mais Rápido que o Deploy", icon: "⚡", accent: "#C99B52" },
-  { title: "Fiscal das Aventuras", icon: "⌁", accent: "#8E9A7B" },
-  { title: "Inimigo dos Balões", icon: "🎈", accent: "#D69A93" },
-  { title: "Ouvinte de Carteirinha", icon: "♫", accent: "#C99B52" },
-] as const
 
 function formatReachedAt(value: string | null) {
   if (!value) return "Horário indisponível"
@@ -81,6 +69,23 @@ function PodiumPlace({
 }
 
 export default function EasterEggRanking() {
+  const infoDialogRef = useRef<HTMLDialogElement>(null)
+  const [infoOpen, setInfoOpen] = useState(false)
+
+  useEffect(() => {
+    if (!infoOpen) return
+    const dialog = infoDialogRef.current
+    const previousOverflow = document.body.style.overflow
+    dialog?.showModal()
+    document.body.style.overflow = "hidden"
+    return () => {
+      dialog?.close()
+      document.body.style.overflow = previousOverflow
+    }
+  }, [infoOpen])
+
+  const [selectedEgg, setSelectedEgg] = useState<EasterEgg | null>(null)
+  const closeEgg = useCallback(() => setSelectedEgg(null), [])
   const [entries, setEntries] = useState<EasterEggRankingEntry[]>([])
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -134,28 +139,41 @@ export default function EasterEggRanking() {
         <span className="ranking-secret-stamp font-sans">
           acesso secreto
         </span>
+        <div className="mt-4 mb-6">
+          <button
+            type="button"
+            className="ranking-info-button font-script px-5 py-2 text-xl cursor-pointer"
+            aria-haspopup="dialog"
+            onClick={() => setInfoOpen(true)}
+          >
+            O que é isso?
+          </button>
+        </div>
         <p className="ranking-eyebrow font-serif">caçadores de segredos</p>
         <h1 id="ranking-title" className="font-serif">
           Hall dos Easter Eggs
         </h1>
         <ul className="ranking-egg-pins" aria-label="Os oito easter eggs">
-          {easterEggPins.map((easterEgg, index) => (
-            <li
-              key={easterEgg.title}
-              className="ranking-egg-pin"
-              style={
-                {
-                  "--ranking-pin-accent": easterEgg.accent,
-                  "--ranking-pin-index": index,
-                } as CSSProperties
-              }
-              tabIndex={0}
-              aria-label={easterEgg.title}
-            >
-              <span aria-hidden="true">{easterEgg.icon}</span>
-              <small className="font-script" aria-hidden="true">
-                {easterEgg.title}
-              </small>
+          {easterEggs.map((easterEgg, index) => (
+            <li key={easterEgg.id}>
+              <button
+                type="button"
+                className="ranking-egg-pin"
+                onClick={() => setSelectedEgg(easterEgg)}
+                aria-haspopup="dialog"
+                style={
+                  {
+                    "--ranking-pin-accent": easterEgg.accent,
+                    "--ranking-pin-index": index,
+                  } as CSSProperties
+                }
+                aria-label={easterEgg.title}
+              >
+                <span aria-hidden="true">{easterEgg.icon}</span>
+                <small className="font-script" aria-hidden="true">
+                  {easterEgg.title}
+                </small>
+              </button>
             </li>
           ))}
         </ul>
@@ -298,6 +316,53 @@ export default function EasterEggRanking() {
         <p className="font-script">Deborah & João</p>
         <small className="font-sans">um segredo só para os mais curiosos</small>
       </footer>
+
+      <dialog
+        ref={infoDialogRef}
+        className="wedding-album-dialog p-6 sm:p-10 text-center"
+        aria-labelledby="ranking-info-title"
+        aria-describedby="ranking-info-description"
+        onClose={() => setInfoOpen(false)}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return
+          const bounds = event.currentTarget.getBoundingClientRect()
+          if (event.clientX < bounds.left || event.clientX > bounds.right ||
+              event.clientY < bounds.top || event.clientY > bounds.bottom) {
+            setInfoOpen(false)
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center text-2xl cursor-pointer"
+          aria-label="Fechar explicação"
+          onClick={() => setInfoOpen(false)}
+        >
+          ×
+        </button>
+        <h2 id="ranking-info-title" className="font-script text-3xl mt-4">
+          O que é isso?
+        </h2>
+        <p id="ranking-info-description" className="font-serif mt-5 text-base leading-relaxed">
+          Para quem não sabe, a noiva adora um easter egg e ama dar lembrancinhas!
+          Por isso, espalhou surpresinhas pelo site para o casamento civil. Quem
+          encontrou os segredos pôde ganhar uns mimos no grande dia. Quem viu,
+          viu! Quem não viu pode dar uma curiada agora, clicando nos ícones aqui
+          embaixo… mas os mimos ficaram só na lembrança. :(
+          <span className="font-script block mt-4 text-2xl">
+            Quem sabe até uma próxima… 😉
+          </span>
+        </p>
+      </dialog>
+
+      {selectedEgg && (
+        <RewardModal
+          reward={selectedEgg}
+          isEasterEgg
+          preview
+          onClose={closeEgg}
+        />
+      )}
 
       {showBalloons && (
         <BalloonCelebration
