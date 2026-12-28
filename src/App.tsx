@@ -1,3 +1,6 @@
+import { useLanguage } from "./i18n/LanguageProvider"
+import SiteControls, { useColorTheme } from "./components/SiteControls"
+import type { ColorTheme } from "./components/SiteControls"
 import { useState, useEffect, useRef, useCallback } from "react"
 import type { RefObject, ReactNode, CSSProperties } from "react"
 import { siteConfig } from "./data/siteConfig"
@@ -324,6 +327,7 @@ function Compass({
   className?: string
   style?: CSSProperties
 }) {
+  const { t, language } = useLanguage()
   return (
     <svg
       width={size}
@@ -331,7 +335,7 @@ function Compass({
       viewBox="0 0 100 100"
       className={className}
       style={style}
-      aria-label="Bússola"
+      aria-label={t("Bússola")}
     >
       <circle
         cx={50}
@@ -350,7 +354,7 @@ function Compass({
         strokeWidth="0.6"
         strokeDasharray="2 4"
       />
-      {["N", "S", "L", "O"].map((l, i) => {
+      {(language === "en" ? ["N", "E", "S", "W"] : language === "es" ? ["N", "E", "S", "O"] : ["N", "L", "S", "O"]).map((l, i) => {
         const a = i * 90
         const r = 28
         const x = 50 + r * Math.sin((a * Math.PI) / 180)
@@ -447,6 +451,7 @@ function Postmark({
   className?: string
   style?: CSSProperties
 }) {
+  const { t } = useLanguage()
   return (
     <svg
       viewBox="0 0 80 80"
@@ -481,7 +486,7 @@ function Postmark({
           fontFamily="serif"
           letterSpacing="2"
         >
-          {topText}
+          {t(topText)}
         </text>
       )}
       <text
@@ -493,7 +498,7 @@ function Postmark({
         fontFamily="serif"
         fontWeight="700"
       >
-        {text}
+        {t(text)}
       </text>
       {bottomText && (
         <text
@@ -504,7 +509,7 @@ function Postmark({
           fill="#716052"
           fontFamily="serif"
         >
-          {bottomText}
+          {t(bottomText)}
         </text>
       )}
     </svg>
@@ -689,6 +694,7 @@ function PhotoBox({
   className?: string
   style?: CSSProperties
 }) {
+  const { t } = useLanguage()
   return (
     <div
       className={`photo-box-placeholder flex flex-col items-center justify-center ${className}`}
@@ -699,7 +705,7 @@ function PhotoBox({
         className="font-script text-center text-xs mt-1 px-2"
         style={{ color: "#8a7f75", lineHeight: 1.3 }}
       >
-        {label}
+        {t(label)}
       </span>
     </div>
   )
@@ -734,6 +740,7 @@ function Polaroid({
   labelFontSize?: number
   style?: CSSProperties
 }) {
+  const { t } = useLanguage()
   return (
     <div
       className={`photo-hover polaroid-interactive inline-block ${className}`}
@@ -752,7 +759,7 @@ function Polaroid({
         <img
           className="polaroid-photo"
           src={photoSrc}
-          alt={photoAlt ?? label.replace("\n", " ")}
+          alt={t(photoAlt ?? label.replace("\n", " "))}
           width={photoSize}
           height={photoSize}
           loading="lazy"
@@ -788,7 +795,7 @@ function Polaroid({
           whiteSpace: labelNoWrap ? "nowrap" : "pre-line",
         }}
       >
-        {label}
+        {t(label)}
       </p>
     </div>
   )
@@ -880,6 +887,7 @@ function TornMapScrap({
   className?: string
   style?: CSSProperties
 }) {
+  const { t } = useLanguage()
   return (
     <div
       className={`torn-map-scrap ${className}`}
@@ -949,12 +957,8 @@ function TornMapScrap({
             letterSpacing="1"
             opacity="0.7"
           >
-            <text x="119" y="80">
-              NORTE
-            </text>
-            <text x="18" y="220">
-              NOSSA ROTA
-            </text>
+            <text x="119" y="80">{t("NORTE")}</text>
+            <text x="18" y="220">{t("NOSSA ROTA")}</text>
             <text x="105" y="309">
               08 · 09 · 26
             </text>
@@ -1092,7 +1096,7 @@ function OrganicTrail({
 
 // ─── Hero nav cards ───────────────────────────────────────────────────────────
 
-type NavIconName = "book" | "rings" | "gift" | "shop" | "envelope" | "map"
+type NavIconName = "book" | "rings" | "gift" | "shop" | "envelope" | "map" | "heart"
 
 const NAV_CARDS: {
   anchor: string
@@ -1114,6 +1118,7 @@ const NAV_CARDS: {
     icon: "gift",
     rotate: -0.6,
   },
+  { anchor: "#planos", label: "Nosso Futuro", icon: "heart", rotate: 1 },
 ]
 
 function NavIcon({ name }: { name: NavIconName }) {
@@ -1166,11 +1171,15 @@ function NavIcon({ name }: { name: NavIconName }) {
           <path d="M15.2 14.3c0-2.8 4.2-2.8 4.2 0 0 2-2.1 4.2-2.1 4.2s-2.1-2.2-2.1-4.2Z" />
         </>
       )}
+      {name === "heart" && (
+        <path d="M16 27S4 20 4 11.5C4 5 12 3.5 16 9c4-5.5 12-4 12 2.5C28 20 16 27 16 27Z" />
+      )}
     </svg>
   )
 }
 
 function NavCard({ anchor, label, icon, rotate }: typeof NAV_CARDS[0]) {
+  const { t } = useLanguage()
   return (
     <a
       href={anchor}
@@ -1182,13 +1191,14 @@ function NavCard({ anchor, label, icon, rotate }: typeof NAV_CARDS[0]) {
         <span className="scrapbook-nav-icon">
           <NavIcon name={icon} />
         </span>
-        <span className="scrapbook-nav-label">{label}</span>
+        <span className="scrapbook-nav-label">{t(label)}</span>
       </div>
     </a>
   )
 }
 
 function HeroBalloonCluster() {
+  const { t } = useLanguage()
   const [poppedBalloons, setPoppedBalloons] = useState<Set<number>>(
     () => new Set(),
   )
@@ -1215,7 +1225,7 @@ function HeroBalloonCluster() {
     <svg
       className="hero-balloon-cluster"
       viewBox="0 0 185 225"
-      aria-label="Balões interativos"
+      aria-label={t("Balões interativos")}
     >
       <defs>
         <filter
@@ -1268,7 +1278,7 @@ function HeroBalloonCluster() {
             transform={`rotate(${balloon.rotate} ${balloon.cx} ${balloon.cy})`}
             role="button"
             tabIndex={poppedBalloons.has(index) ? -1 : 0}
-            aria-label={`Estourar balão ${index + 1}`}
+            aria-label={t("Estourar balão {value0}", { value0: index + 1 })}
             data-easter-balloon={index}
             className={`hero-balloon-target ${poppedBalloons.has(index) ? "is-popped" : ""}`}
             onClick={() => popBalloon(index)}
@@ -1314,6 +1324,7 @@ function HeroBalloonCluster() {
 // ─── Hero section ─────────────────────────────────────────────────────────────
 
 function HeroSection() {
+  const { t } = useLanguage()
   return (
     <section
       id="inicio"
@@ -1380,7 +1391,7 @@ function HeroSection() {
                 >
                   <img
                     src="/images/casamento-carro.png"
-                    alt="Ilustração de Deborah, João Filipe e seu cachorro em um carro de casamento"
+                    alt={t("Ilustração de Deborah, João Filipe e seu cachorro em um carro de casamento")}
                     width={900}
                     height={675}
                     decoding="async"
@@ -1431,19 +1442,19 @@ function HeroSection() {
           >
             <div
               className="hero-book-title"
-              aria-label="Nosso Livro de Aventuras"
+              aria-label={t("Nosso Livro de Aventuras")}
             >
-              <span className="hero-book-eyebrow">Nosso</span>
+              <span className="hero-book-eyebrow">{t("Nosso")}</span>
               <h1 className="hero-book-main">
-                <span>Livro de</span>
-                <span>Aventuras</span>
+                <span>{t("Livro de")}</span>
+                <span>{t("Aventuras")}</span>
               </h1>
             </div>
             <div className="hero-title-divider" />
             <img
               className="couple-lettering-image"
               src="/images/deborah-joao-filipe-lettering.png"
-              alt={`${siteConfig.couple.bride} e ${siteConfig.couple.groom}`}
+              alt={t("{value0} e {value1}", { value0: siteConfig.couple.bride, value1: siteConfig.couple.groom })}
               width={1672}
               height={940}
               decoding="async"
@@ -1453,7 +1464,7 @@ function HeroSection() {
               className="font-script mt-3"
               style={{ fontSize: 16, color: "#9B9086" }}
             >
-              Desde 2017 e contando…
+              {t("Desde 2017 e contando…")}
             </p>
             {/* Small flowers bottom of title */}
             <SmallFlower
@@ -1493,10 +1504,10 @@ function HeroSection() {
             }
           >
             <Polaroid
-              label="Você, eu e o Hulk"
+              label={t("Você, eu e o Hulk")}
               photoLabel="hero-secondary.jpg"
               photoSrc="/photos/hero-secondary.jpg"
-              photoAlt="Deborah e João Filipe sorrindo com seu cachorro"
+              photoAlt={t("Deborah e João Filipe sorrindo com seu cachorro")}
               photoPosition="center 36%"
               labelAlign="start"
               labelNoWrap
@@ -1528,9 +1539,9 @@ function HeroSection() {
                   borderRadius: "2px 2px 2px 12px",
                 }}
               >
-                Nós
+                {t("Nós")}
                 <br />
-                para sempre
+                {t("para sempre")}
               </div>
             </Reveal>
           </Reveal>
@@ -1585,6 +1596,7 @@ function HeroSection() {
 // ─── Story section ────────────────────────────────────────────────────────────
 
 function StorySection() {
+  const { t } = useLanguage()
   return (
     <section
       id="historia"
@@ -1621,15 +1633,15 @@ function StorySection() {
                     letterSpacing: "0.2em",
                   }}
                 >
-                  era uma vez... ♡
+                  {t("era uma vez... ♡")}
                 </p>
                 <h2
                   className="font-serif"
                   style={{ fontSize: 26, color: "#433D37" }}
                 >
-                  O Nosso
+                  {t("O Nosso")}
                   <br />
-                  Enredo
+                  {t("Enredo")}
                 </h2>
                 <div
                   style={{
@@ -1643,14 +1655,10 @@ function StorySection() {
                   className="font-sans"
                   style={{ fontSize: 13.5, color: "#716052", lineHeight: 1.7 }}
                 >
-                  Ela encontrou nele a calmaria e a leveza de que precisava.
-                  Ele encontrou nela alguém com quem sonhar alto e viver novas
-                  aventuras. Juntos, encontraram um lar um no outro.
+                  {t("Ela encontrou nele a calmaria e a leveza de que precisava. Ele encontrou nela alguém com quem sonhar alto e viver novas aventuras. Juntos, encontraram um lar um no outro.")}
                 </p>
                 <div className="story-tropes mt-5">
-                  <p className="story-tropes-label font-script">
-                    Digna de um Livro de Romance:
-                  </p>
+                  <p className="story-tropes-label font-script">{t("Digna de um Livro de Romance:")}</p>
                   <div className="story-tropes-list">
                     {[
                       "Friends to Lovers",
@@ -1659,7 +1667,7 @@ function StorySection() {
                       "Grumpy × Sunshine",
                     ].map((trope) => (
                       <span key={trope} className="story-trope font-sans">
-                        {trope}
+                        {t(trope)}
                       </span>
                     ))}
                   </div>
@@ -1679,7 +1687,7 @@ function StorySection() {
                 >
                   <img
                     src="/photos/historia-1-horizontal.png"
-                    alt="Deborah e João Filipe se beijando entre montanhas nevadas"
+                    alt={t("Deborah e João Filipe se beijando entre montanhas nevadas")}
                     className="polaroid-photo"
                     width={1536}
                     height={1024}
@@ -1705,20 +1713,20 @@ function StorySection() {
               <div className="flex flex-wrap justify-center gap-3 mt-3">
                 <Reveal style={{ "--reveal-rotate": "2deg" } as CSSProperties}>
                   <Polaroid
-                    label="Primeira foto"
+                    label={t("Primeira foto")}
                     photoLabel="história-2.jpg"
                     photoSrc="/photos/historia-4.jpg"
-                    photoAlt="Deborah e João Filipe em uma foto do começo do relacionamento"
+                    photoAlt={t("Deborah e João Filipe em uma foto do começo do relacionamento")}
                     photoPosition="center 20%"
                     rotate={2}
                   />
                 </Reveal>
                 <Reveal style={{ "--reveal-rotate": "-2deg" } as CSSProperties}>
                   <Polaroid
-                    label="O pedido"
+                    label={t("O pedido")}
                     photoLabel="história-3.jpg"
                     photoSrc="/photos/historia-2.jpg"
-                    photoAlt="Deborah e João Filipe com flores e pétalas de rosas"
+                    photoAlt={t("Deborah e João Filipe com flores e pétalas de rosas")}
                     photoPosition="center 38%"
                     rotate={-2}
                   />
@@ -1727,10 +1735,10 @@ function StorySection() {
                   style={{ "--reveal-rotate": "1.5deg" } as CSSProperties}
                 >
                   <Polaroid
-                    label="Foto mais recente"
+                    label={t("Foto mais recente")}
                     photoLabel="história-4.jpg"
                     photoSrc="/photos/historia-3.jpg"
-                    photoAlt="Deborah e João Filipe sorrindo juntos"
+                    photoAlt={t("Deborah e João Filipe sorrindo juntos")}
                     photoPosition="center 38%"
                     rotate={1.5}
                   />
@@ -1771,6 +1779,7 @@ function StorySection() {
 // ─── Adventures section ───────────────────────────────────────────────────────
 
 function AdventuresSection() {
+  const { t } = useLanguage()
   const memos = [
     {
       label: "Divisa Chile\ne Argentina",
@@ -1896,13 +1905,13 @@ function AdventuresSection() {
             className="font-serif uppercase tracking-widest"
             style={{ fontSize: 11, color: "#9B9086", letterSpacing: "0.25em" }}
           >
-            nossas aventuras ♡
+            {t("nossas aventuras ♡")}
           </p>
           <h2
             className="font-serif mt-1"
             style={{ fontSize: 28, color: "#433D37" }}
           >
-            Pelo mundo afora
+            {t("Pelo mundo afora")}
           </h2>
           <div
             style={{
@@ -1923,10 +1932,10 @@ function AdventuresSection() {
             >
               <div className="adventure-photo-trigger" style={{ cursor: "default" }}>
                 <Polaroid
-                  label={m.label}
+                  label={t(m.label)}
                   photoLabel={m.src.split("/").pop() ?? ""}
                   photoSrc={m.src}
-                  photoAlt={m.alt}
+                  photoAlt={t(m.alt)}
                   photoPosition={m.position}
                   rotate={m.rotate}
                   photoSize={160}
@@ -2055,6 +2064,7 @@ function PlanIcon({ name }: { name: PlanIconName }) {
 }
 
 function PlansSection() {
+  const { t } = useLanguage()
   return (
     <section id="planos" className="relative py-10">
       <TornPaper color="#F0EAE0">
@@ -2071,13 +2081,13 @@ function PlansSection() {
                 letterSpacing: "0.25em",
               }}
             >
-              nosso futuro ♡
+              {t("nosso futuro ♡")}
             </p>
             <h2
               className="font-serif mt-1"
               style={{ fontSize: 28, color: "#433D37" }}
             >
-              Coisas que ainda vamos fazer
+              {t("Coisas que ainda vamos fazer")}
             </h2>
             <div
               style={{
@@ -2107,7 +2117,7 @@ function PlansSection() {
                   <span className="plan-card-icon">
                     <PlanIcon name={p.icon} />
                   </span>
-                  <span className="plan-card-label">{p.label}</span>
+                  <span className="plan-card-label">{t(p.label)}</span>
                 </div>
               </Reveal>
             ))}
@@ -2136,7 +2146,7 @@ function PlansSection() {
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="font-script">sonhos, planos e nós</span>
+              <span className="font-script">{t("sonhos, planos e nós")}</span>
             </div>
           </Reveal>
 
@@ -2145,11 +2155,11 @@ function PlansSection() {
 
         <div
           className="future-framed-note"
-          aria-label="Bilhete com planos para o futuro"
+          aria-label={t("Bilhete com planos para o futuro")}
         >
           <img
             src="/images/future-note-framed.png"
-            alt="Bilhete manuscrito: Stuff I'm Going To Do"
+            alt={t("Bilhete manuscrito: Stuff I'm Going To Do")}
             width={640}
             height={550}
             loading="lazy"
@@ -2176,6 +2186,7 @@ function PlansSection() {
 // ─── Wedding section ──────────────────────────────────────────────────────────
 
 function WeddingSection() {
+  const { t } = useLanguage()
   const albumDialogRef = useRef<HTMLDialogElement>(null)
   const [albumOpen, setAlbumOpen] = useState(false)
 
@@ -2199,13 +2210,13 @@ function WeddingSection() {
             className="font-serif uppercase tracking-widest"
             style={{ fontSize: 11, color: "#9B9086", letterSpacing: "0.25em" }}
           >
-            um capítulo para guardar
+            {t("um capítulo para guardar")}
           </p>
           <h2
             className="font-serif mt-1"
             style={{ fontSize: 28, color: "#433D37" }}
           >
-            Casamento Civil
+            {t("Casamento Civil")}
           </h2>
           <div
             style={{
@@ -2252,7 +2263,7 @@ function WeddingSection() {
             >
               {/* Stamp overlay */}
               <Postmark
-                text="SIM!"
+                text={t("SIM!")}
                 topText=""
                 bottomText=""
                 className="absolute wedding-rsvp-stamp stamp-reveal in-view"
@@ -2292,19 +2303,19 @@ function WeddingSection() {
                   letterSpacing: "0.2em",
                 }}
               >
-                lembranças do dia
+                {t("lembranças do dia")}
               </p>
               <h3
                 className="font-script"
                 style={{ fontSize: 30, color: "#433D37" }}
               >
-                08 de setembro
+                {t("08 de setembro")}
               </h3>
               <p
                 className="font-serif"
                 style={{ fontSize: 14, color: "#716052" }}
               >
-                de 2026
+                {t("de 2026")}
               </p>
 
               <div
@@ -2315,9 +2326,7 @@ function WeddingSection() {
                 className="font-serif mb-5"
                 style={{ maxWidth: "60%", fontSize: 15, lineHeight: 1.8, color: "#716052" }}
               >
-                Entre sorrisos, choros e abraços, guardamos um dos capítulos mais
-                bonitos da nossa história. Um dia para reviver nas fotos e levar
-                para sempre no coração.
+                {t("Entre sorrisos, choros e abraços, guardamos um dos capítulos mais bonitos da nossa história. Um dia para reviver nas fotos e levar para sempre no coração.")}
               </p>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -2341,9 +2350,7 @@ function WeddingSection() {
                       <path d="M8 5 9.5 3h5L16 5h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
                       <circle cx="12" cy="12" r="4" />
                     </svg>
-                  </span>{" "}
-                  Nosso álbum de fotos
-                </button>
+                  </span>{" "}{t("Nosso álbum de fotos")}</button>
                 <a
                   href="/ranking"
                   className="photo-hover-lift inline-flex items-center justify-center gap-2 px-5 py-2 font-sans"
@@ -2363,9 +2370,7 @@ function WeddingSection() {
                       <path d="M13 18c.8 1.3 2.1 2 4 2 2.8 0 4-1.9 4-5s-2.5-10-5-10c-1.3 0-2.6 2-3.5 4.4" />
                       <path d="m4 12 2 1.5L8 12l2 1.5 2-1.5M4 17h8m3-6 2 1.5 2-1.5m-3 6h4" />
                     </svg>
-                  </span>
-                  Central dos Easter Eggs
-                </a>
+                  </span>{t("Central dos Easter Eggs")}</a>
               </div>
 
               {/* Washi tape at top */}
@@ -2379,12 +2384,12 @@ function WeddingSection() {
 
               <div
                 className="wedding-photo-strip"
-                aria-label="Tira de fotos dos noivos"
+                aria-label={t("Tira de fotos dos noivos")}
               >
                 <span className="wedding-photo-clip" aria-hidden="true" />
                 <img
                   src="/images/wedding-photobooth-strip.png"
-                  alt="Três retratos em preto e branco de Deborah e João Filipe vestidos para o casamento"
+                  alt={t("Três retratos em preto e branco de Deborah e João Filipe vestidos para o casamento")}
                   width={896}
                   height={2048}
                   loading="lazy"
@@ -2417,21 +2422,13 @@ function WeddingSection() {
         <button
           type="button"
           className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center text-2xl cursor-pointer"
-          aria-label="Fechar álbum de fotos"
+          aria-label={t("Fechar álbum de fotos")}
           onClick={() => setAlbumOpen(false)}
-        >
-          ×
-        </button>
-        <p className="font-script text-2xl mt-4" style={{ color: "#9B9086" }}>
-          Lembranças do dia 08
-        </p>
-        <h3 id="wedding-album-title" className="font-serif text-3xl mt-2">
-          Nosso álbum de fotos
-        </h3>
+        >×</button>
+        <p className="font-script text-2xl mt-4" style={{ color: "#9B9086" }}>{t("Lembranças do dia 08")}</p>
+        <h3 id="wedding-album-title" className="font-serif text-3xl mt-2">{t("Nosso álbum de fotos")}</h3>
         <div className="my-6 mx-auto h-px w-16" style={{ background: "#D6A5A0" }} />
-        <p id="wedding-album-description" className="font-serif text-lg mb-4">
-          Em breve, as fotos desse dia tão especial.
-        </p>
+        <p id="wedding-album-description" className="font-serif text-lg mb-4">{t("Em breve, as fotos desse dia tão especial.")}</p>
       </dialog>
 
       <Gypsophila
@@ -2489,6 +2486,7 @@ function saveManualReservations(reservations: SavedManualReservation[]) {
 }
 
 function GiftCard({ gift }: { gift: Gift }) {
+  const { t, formatCurrency } = useLanguage()
   const complete = gift.quotaReserved >= gift.quotaTotal
   const remaining = gift.quotaTotal - gift.quotaReserved
   return (
@@ -2519,7 +2517,7 @@ function GiftCard({ gift }: { gift: Gift }) {
                 transform: "rotate(-12deg)",
               }}
             >
-              cotas completas ♡
+              {t("cotas completas ♡")}
             </span>
           </div>
         )}
@@ -2528,34 +2526,29 @@ function GiftCard({ gift }: { gift: Gift }) {
           className="font-serif mt-2"
           style={{ fontSize: 14, color: "#433D37" }}
         >
-          {gift.title}
+          {t(gift.title)}
         </h3>
         <p
           className="font-sans mt-1"
           style={{ fontSize: 11, color: "#716052", lineHeight: 1.5, flex: 1 }}
         >
-          {gift.description}
+          {t(gift.description)}
         </p>
         <p
           className="font-serif mt-3 text-center"
           style={{ fontSize: 17, color: "#51483F" }}
-        >
-          R$ {gift.quotaValue.toLocaleString("pt-BR")}
+        >{formatCurrency(gift.quotaValue)}
           <span
             className="font-script"
             style={{ display: "block", fontSize: 11, color: "#806F60" }}
           >
-            por cota
+            {t("por cota")}
           </span>
         </p>
         <div
           className="mt-2 flex flex-wrap justify-center gap-1"
           aria-label={
-            complete
-              ? `Todas as ${gift.quotaTotal} cotas foram escolhidas`
-              : remaining === 1
-                ? `Falta 1 cota de ${gift.quotaTotal}`
-                : `Faltam ${remaining} cotas de ${gift.quotaTotal}`
+            complete ? t("Todas as {value0} cotas foram escolhidas", { value0: gift.quotaTotal }) : remaining === 1 ? t("Falta 1 cota de {value0}", { value0: gift.quotaTotal }) : t("Faltam {value0} cotas de {value1}", { value0: remaining, value1: gift.quotaTotal })
           }
         >
           {Array.from({ length: gift.quotaTotal }, (_, index) => (
@@ -2582,11 +2575,7 @@ function GiftCard({ gift }: { gift: Gift }) {
           className="font-script mt-1 text-center"
           style={{ fontSize: 13, color: "#806F60" }}
         >
-          {complete
-            ? "todas escolhidas"
-            : remaining === 1
-              ? `Falta 1 cota de ${gift.quotaTotal}`
-              : `Faltam ${remaining} cotas de ${gift.quotaTotal}`}
+          {complete ? t("todas escolhidas") : remaining === 1 ? t("Falta 1 cota de {value0}", { value0: gift.quotaTotal }) : t("Faltam {value0} cotas de {value1}", { value0: remaining, value1: gift.quotaTotal })}
         </p>
         {!complete && (
           <button
@@ -2602,7 +2591,7 @@ function GiftCard({ gift }: { gift: Gift }) {
               fontWeight: 600,
             }}
           >
-            Comprar
+            {t("Comprar")}
           </button>
         )}
 
@@ -3290,6 +3279,7 @@ function StoreIcon({ id }: { id: string }) {
 }
 
 function StoreCard({ store }: { store: typeof giftStores[0] }) {
+  const { t } = useLanguage()
   const rotate =
     store.id === "amazon" ? -1.2 : store.id === "camicado" ? 0.8 : -0.5
   return (
@@ -3308,9 +3298,8 @@ function StoreCard({ store }: { store: typeof giftStores[0] }) {
           <StoreIcon id={store.id} />
         </span>
         <span className="store-card-name">{store.name}</span>
-        <span className="store-card-description">{store.description}</span>
-        <span className="store-card-cta">
-          Ver nossa lista <span aria-hidden="true">→</span>
+        <span className="store-card-description">{t(store.description)}</span>
+        <span className="store-card-cta">{t("Ver nossa lista")}{" "}<span aria-hidden="true">→</span>
         </span>
       </button>
     </Reveal>
@@ -3536,6 +3525,7 @@ function CancelReservationDialog({
 }
 
 function PixCard() {
+  const { t } = useLanguage()
   return (
     <Reveal className="mx-auto" style={{ maxWidth: 690 }}>
       <div
@@ -3549,16 +3539,12 @@ function PixCard() {
       >
         <WashiTape color="#E4BBB6" width={80} rotate={-2}
           className="absolute" style={{ top: -10, left: "50%", transform: "translateX(-50%)" }} />
-        <h3 className="font-script" style={{ fontSize: 23, color: "#433D37" }}>
-          Cada gesto de carinho ficou na nossa história ♡
-        </h3>
-        <p className="font-sans mt-2" style={{ fontSize: 12, color: "#716052" }}>
-          As contribuições por Pix também foram encerradas. Muito obrigada!
-        </p>
+        <h3 className="font-script" style={{ fontSize: 23, color: "#433D37" }}>{t("Cada gesto de carinho ficou na nossa história ♡")}</h3>
+        <p className="font-sans mt-2" style={{ fontSize: 12, color: "#716052" }}>{t("As contribuições por Pix também foram encerradas. Muito obrigada!")}</p>
         <button type="button" disabled className="font-sans mt-4 py-2.5 px-4"
           style={{ background: "#E4BBB6", border: "1px solid rgba(0,0,0,0.08)",
             color: "#433D37", fontWeight: 600, fontSize: 13, cursor: "default" }}>
-          Copiar chave Pix
+          {t("Copiar chave Pix")}
         </button>
       </div>
     </Reveal>
@@ -3566,6 +3552,7 @@ function PixCard() {
 }
 
 function GiftsSection() {
+  const { t } = useLanguage()
   const [gifts, setGifts] = useState<Gift[]>(defaultGifts)
 
   useEffect(() => {
@@ -3595,13 +3582,13 @@ function GiftsSection() {
                 letterSpacing: "0.25em",
               }}
             >
-              com carinho ♡
+              {t("com carinho ♡")}
             </p>
             <h2
               className="font-serif mt-1"
               style={{ fontSize: 28, color: "#433D37" }}
             >
-              Lista de Presentes
+              {t("Lista de Presentes")}
             </h2>
             <div
               style={{
@@ -3615,10 +3602,9 @@ function GiftsSection() {
               className="font-sans mt-3"
               style={{ fontSize: 13, color: "#9B9086" }}
             >
-              Declaro encerrada a temporada de presentes ao casal!
+              {t("Declaro encerrada a temporada de presentes ao casal!")}
               <br />
-              Muito obrigada a todos que contribuíram de alguma forma.
-              Cada gesto de carinho fez parte da nossa história ♡
+              {t("Muito obrigada a todos que contribuíram de alguma forma. Cada gesto de carinho fez parte da nossa história ♡")}
             </p>
           </Reveal>
 
@@ -3633,13 +3619,13 @@ function GiftsSection() {
                   letterSpacing: "0.22em",
                 }}
               >
-                para o nosso lar ♡
+                {t("para o nosso lar ♡")}
               </p>
               <h3
                 className="font-serif mt-1"
                 style={{ fontSize: 25, color: "#433D37" }}
               >
-                Nossas listas em lojas
+                {t("Nossas listas em lojas")}
               </h3>
               <div
                 style={{
@@ -3665,7 +3651,7 @@ function GiftsSection() {
               className="font-script text-center"
               style={{ fontSize: 22, color: "#716052" }}
             >
-              Os presentes que fizeram parte desse capítulo
+              {t("Os presentes que fizeram parte desse capítulo")}
             </h3>
           </div>
           <div className="flex flex-wrap gap-5 justify-center mb-10">
@@ -3702,6 +3688,7 @@ function GiftsSection() {
 // ─── Closing section ──────────────────────────────────────────────────────────
 
 function ClosingSection() {
+  const { t } = useLanguage()
   return (
     <section className="relative py-20 text-center">
       <div className="mx-auto px-4" style={{ maxWidth: 600 }}>
@@ -3711,14 +3698,12 @@ function ClosingSection() {
         />
 
         <Reveal>
-          <p className="font-script" style={{ fontSize: 42, color: "#433D37" }}>
-            E a aventura continua...
-          </p>
+          <p className="font-script" style={{ fontSize: 42, color: "#433D37" }}>{t("E a aventura continua...")}</p>
           <p
             className="font-serif mt-3"
             style={{ fontSize: 16, color: "#9B9086", fontStyle: "italic" }}
           >
-            O melhor ainda está por vir. ♡
+            {t("O melhor ainda está por vir. ♡")}
           </p>
           <p
             className="font-sans mt-2"
@@ -3732,7 +3717,7 @@ function ClosingSection() {
         <Reveal className="mt-10 flex justify-center">
           <img
             src="/images/closing-adventure-watercolor.png"
-            alt="Deborah e João Filipe caminhando juntos entre montanhas"
+            alt={t("Deborah e João Filipe caminhando juntos entre montanhas")}
             className="closing-adventure-image"
             loading="lazy"
             decoding="async"
@@ -3777,9 +3762,10 @@ function ClosingSection() {
 
 // ─── Audio control ────────────────────────────────────────────────────────────
 
-type ColorTheme = "light" | "dark"
+
 
 function AudioControl({ theme }: { theme: ColorTheme }) {
+  const { t } = useLanguage()
   const [playing, setPlaying] = useState(false)
   const [audioError, setAudioError] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -3889,7 +3875,7 @@ function AudioControl({ theme }: { theme: ColorTheme }) {
         type="button"
         data-audio-control
         onClick={toggle}
-        aria-label={playing ? "Pausar música" : "Tocar música"}
+        aria-label={playing ? t("Pausar música") : t("Tocar música")}
         className="audio-control floating-corner-control fixed bottom-6 left-6 z-50 flex flex-col items-center justify-center photo-hover"
         style={{
           background: "#F3EBDD",
@@ -3908,7 +3894,7 @@ function AudioControl({ theme }: { theme: ColorTheme }) {
             whiteSpace: "nowrap",
           }}
         >
-          {audioError ? "tentar novamente" : playing ? "pausar" : "ouvir"}
+          {audioError ? t("tentar novamente") : playing ? t("pausar") : t("ouvir")}
         </span>
         <span
           className="font-sans"
@@ -3929,6 +3915,7 @@ function AudioControl({ theme }: { theme: ColorTheme }) {
 // ─── Back to top ──────────────────────────────────────────────────────────────
 
 function BackToTop() {
+  const { t } = useLanguage()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -3940,7 +3927,7 @@ function BackToTop() {
   return (
     <a
       href="#inicio"
-      aria-label="Voltar ao início"
+      aria-label={t("Voltar ao início")}
       className="back-to-top-control floating-corner-control fixed bottom-6 right-6 z-50 photo-hover flex flex-col items-center justify-center"
       style={{
         background: "#F3EBDD",
@@ -3960,59 +3947,24 @@ function BackToTop() {
         className="font-script"
         style={{ fontSize: 9, color: "#9B9086", marginTop: 1 }}
       >
-        início
+        {t("início")}
       </span>
     </a>
-  )
-}
-
-// ─── Theme control ────────────────────────────────────────────────────────────
-
-function ThemeControl({
-  theme,
-  onThemeChange,
-}: {
-  theme: ColorTheme
-  onThemeChange: (theme: ColorTheme) => void
-}) {
-  const dark = theme === "dark"
-
-  return (
-    <button
-      type="button"
-      aria-label={dark ? "Ativar modo claro" : "Ativar modo escuro"}
-      role="switch"
-      aria-checked={dark}
-      onClick={() => onThemeChange(dark ? "light" : "dark")}
-      className="theme-control fixed z-50"
-    >
-      <span className="theme-switch-track" aria-hidden="true">
-        <span className="theme-switch-symbol theme-switch-sun">☀</span>
-        <span className="theme-switch-symbol theme-switch-moon">☾</span>
-        <span className="theme-switch-thumb" />
-      </span>
-      <span className="sr-only">
-        {dark ? "Modo escuro ativo" : "Modo claro ativo"}
-      </span>
-    </button>
   )
 }
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const [theme, setTheme] = useState<ColorTheme>(() => {
-    if (typeof window === "undefined") return "light"
-    const savedTheme = window.localStorage.getItem("wedding-color-theme")
-    if (savedTheme === "light" || savedTheme === "dark") return savedTheme
-    return "light"
-  })
+  const { t } = useLanguage()
+  const { theme, setTheme } = useColorTheme()
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
-    window.localStorage.setItem("wedding-color-theme", theme)
-  }, [theme])
+    document.title = t("Deborah e João Filipe")
+    document.querySelector('meta[name="description"]')?.setAttribute(
+      "content", t("Site do casamento civil de Deborah e João Filipe."),
+    )
+  }, [t])
 
   return (
     <div
@@ -4037,20 +3989,18 @@ export default function App() {
           className="text-center py-10"
           style={{ borderTop: "1px dashed #D4C9A8" }}
         >
-          <p className="font-script" style={{ fontSize: 16, color: "#9B9086" }}>
-            ♡ Com amor, Deborah e João!
-          </p>
+          <p className="font-script" style={{ fontSize: 16, color: "#9B9086" }}>{t("♡ Com amor, Deborah e João!")}</p>
           <p
             className="font-sans mt-1"
             style={{ fontSize: 11, color: "#C4B49A" }}
           >
-            Desenvolvido com todo o carinho pela noiva ♡
+            {t("Desenvolvido com todo o carinho pela noiva ♡")}
           </p>
         </footer>
       </div>
 
       <AudioControl theme={theme} />
-      <ThemeControl theme={theme} onThemeChange={setTheme} />
+      <SiteControls theme={theme} onThemeChange={setTheme} />
       <BackToTop />
 
     </div>

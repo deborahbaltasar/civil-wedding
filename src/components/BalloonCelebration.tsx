@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/LanguageProvider"
 import { useEffect, useRef, useState } from "react"
 import type { CSSProperties } from "react"
 
@@ -36,6 +37,7 @@ export default function BalloonCelebration({
   onComplete: () => void
   onBalloonPop?: (balloonId: string) => void
 }) {
+  const { t } = useLanguage()
   const [poppedBalloons, setPoppedBalloons] = useState<Set<number>>(
     () => new Set(),
   )
@@ -64,7 +66,7 @@ export default function BalloonCelebration({
           key={index}
           className={`celebration-balloon-flight ${poppedBalloons.has(index) ? "is-popped" : ""}`}
           onClick={() => popBalloon(index)}
-          aria-label={`Estourar balão da comemoração ${index + 1}`}
+          aria-label={t("Estourar balão da comemoração {value0}", { value0: index + 1 })}
           tabIndex={-1}
           style={
             {

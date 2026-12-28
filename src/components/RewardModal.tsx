@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/LanguageProvider"
 import { useEffect, useRef } from "react"
 import type { CSSProperties } from "react"
 import { easterEggs } from "../data/easterEggs"
@@ -18,6 +19,7 @@ export default function RewardModal({
   onClose: () => void
   preview?: boolean
 }) {
+  const { t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement>(null)
   const actionButtonRef = useRef<HTMLButtonElement>(null)
   const easterEggIndex = easterEggs.findIndex(
@@ -88,27 +90,23 @@ export default function RewardModal({
           type="button"
           className="easter-egg-preview-close"
           onClick={onClose}
-          aria-label="Fechar conquista"
-        >
-          ×
-        </button>
+          aria-label={t("Fechar conquista")}
+        >×</button>
 
         <span className="easter-egg-preview-kicker font-sans">
-          {isEasterEgg ? "easter egg encontrado" : "conquista desbloqueada"}
+          {isEasterEgg ? t("easter egg encontrado") : t("conquista desbloqueada")}
         </span>
         <div className="easter-egg-preview-icon" aria-hidden="true">
           {reward.icon}
         </div>
         <p className="easter-egg-preview-reveal font-script">
-          {isEasterEgg
-            ? "Tcharam! Você encontrou um easter egg!"
-            : "Tcharam! A generosidade foi detectada!"}
+          {isEasterEgg ? t("Tcharam! Você encontrou um easter egg!") : t("Tcharam! A generosidade foi detectada!")}
         </p>
         <h2
           id="reward-modal-title"
           className="easter-egg-preview-title font-serif"
         >
-          {reward.title}
+          {t(reward.title)}
         </h2>
         <span className="easter-egg-preview-divider" aria-hidden="true">
           ♡
@@ -117,7 +115,7 @@ export default function RewardModal({
           id="reward-modal-message"
           className="easter-egg-preview-message font-sans"
         >
-          {reward.message}
+          {t(reward.message)}
         </p>
         {!preview && <div
           className={`easter-egg-reward-code font-sans is-${codeState?.status ?? "loading"}`}
@@ -125,17 +123,14 @@ export default function RewardModal({
         >
           {codeState?.status === "ready" ? (
             <>
-              <span>Código do mimo</span>
+              <span>{t("Código do mimo")}</span>
               <strong>{codeState.rewardCode}</strong>
-              <small>Código do visitante: {codeState.visitorCode}</small>
+              <small>{t("Código do visitante:")}{codeState.visitorCode}</small>
             </>
           ) : codeState?.status === "error" ? (
-            <span>
-              Não conseguimos gerar seu código. Tente novamente sem fechar esta
-              tela.
-            </span>
+            <span>{t("Não conseguimos gerar seu código. Tente novamente sem fechar esta tela.")}</span>
           ) : (
-            <span>Preparando seu código secreto…</span>
+            <span>{t("Preparando seu código secreto…")}</span>
           )}
         </div>}
         <button
@@ -156,11 +151,7 @@ export default function RewardModal({
             onClose()
           }}
         >
-          {preview ? "Fechar lembrança ♡" : !codeState || codeState.status === "loading"
-            ? "Gerando meu código…"
-            : codeState.status === "error"
-              ? "Tentar gerar meu código"
-              : "Já tirei meu print ♡"}
+          {preview ? t("Fechar lembrança ♡") : !codeState || codeState.status === "loading" ? t("Gerando meu código…") : codeState.status === "error" ? t("Tentar gerar meu código") : t("Já tirei meu print ♡")}
         </button>
         {isEasterEgg && (
           <div className="easter-egg-modal-dots" aria-hidden="true">
